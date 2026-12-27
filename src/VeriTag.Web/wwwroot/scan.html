@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriTag — Quét &amp; Xác thực tem chính hãng</title>
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+    <header class="vt-header">
+        <div class="vt-container">
+            <h1>VeriTag — Xác thực tem</h1>
+            <p id="scan-tag-subtitle" class="vt-subtitle">Đang chuẩn bị tra cứu mã tem...</p>
+        </div>
+    </header>
+    <main class="vt-container">
+        <section class="vt-card">
+            <h2 id="scan-status-title">Kết quả quét tem</h2>
+            <p id="scan-status-message">Đang gửi yêu cầu xác thực...</p>
+            <div id="scan-details"></div>
+        </section>
+    </main>
+    <script>
+        (() => {
+            "use strict";
+            const parts = window.location.pathname.split("/").filter(Boolean);
+            const maTem = parts.length >= 2 && parts[0].toLowerCase() === "s"
+                ? decodeURIComponent(parts[1])
+                : new URLSearchParams(window.location.search).get("maTem") || "";
+
+            const subtitle = document.getElementById("scan-tag-subtitle");
+            const msgEl = document.getElementById("scan-status-message");
+            const detailsEl = document.getElementById("scan-details");
+
+            if (!maTem) {
+                subtitle.textContent = "Chưa có mã tem để tra cứu.";
+                msgEl.textContent = "Vui lòng mở đường dẫn dạng /s/VTDEMO0001.";
+                return;
+            }
+
+            subtitle.textContent = "Mã tem: " + maTem;
+            fetch("/api/public/scan/" + encodeURIComponent(maTem))
+                .then((res) => res.json())
+                .then((data) => {
+                    msgEl.textContent = data.thongBao || data.trangThaiXacThuc;
+                    detailsEl.replaceChildren();
+                    const lines = [
+                        "Phân loại: " + (data.trangThaiXacThuc || ""),
+                        "Sản phẩm: " + (data.sanPham ? data.sanPham.tenSanPham : "Không có"),
+                        "Số lô: " + (data.lo ? data.lo.soLo : "Không có"),
+                        "Lượt quét thứ: " + (data.luotQuetThuMay ?? 0),
+                        "Số thiết bị ước tính: " + (data.soThietBiUocTinh ?? 0)
+                    ];
+                    for (const line of lines) {
+                        const p = document.createElement("p");
+                        p.textContent = line;
+                        detailsEl.appendChild(p);
+                    }
+                })
+                .catch((err) => {
+                    msgEl.textContent = "Lỗi kết nối máy chủ: " + err.message;
+                });
+        })();
+    </script>
+</body>
+</html>

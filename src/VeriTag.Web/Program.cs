@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -22,9 +23,25 @@ builder.Services.AddSingleton<CodeGeneratorService>();
 builder.Services.AddDbContext<VeriTagDbContext>(options =>
     options.UseSqlServer(connectionString));
 
+builder.Services.AddHttpClient("OpenFoodFacts", client =>
+{
+    client.BaseAddress = new Uri("https://world.openfoodfacts.org/");
+    client.Timeout = TimeSpan.FromSeconds(4);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("VeriTag-Web/1.0 (+https://veritag.local)");
+});
+
 builder.Services.AddScoped<DemoDataSeeder>();
 builder.Services.AddScoped<PinThrottleService>();
 builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<BarcodeLookupService>();
+builder.Services.AddScoped<PublicVerificationService>();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -92,11 +109,28 @@ if (app.Environment.IsDevelopment() || seedOnly)
     }
 }
 
+// Forwarded headers cho reverse proxy / tunnel, KHÔNG ép HTTPS redirect cứng
+app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+// Rewrite đường dẫn ngắn /s/{maTem} về wwwroot/scan.html
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value;
+    if (!string.IsNullOrEmpty(path) &&
+        path.StartsWith("/s/", StringComparison.OrdinalIgnoreCase) &&
+        path.Length > 3 &&
+        !path.Contains('.'))
+    {
+        context.Request.Path = "/scan.html";
+    }
+    await next();
+});
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
