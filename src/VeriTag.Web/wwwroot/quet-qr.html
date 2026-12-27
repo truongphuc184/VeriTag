@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quét mã QR &amp; Mã vạch Online — VeriTag</title>
-    <link rel="stylesheet" href="/css/veritag.css">
+    <link rel="stylesheet" href="/css/veritag.css?v=steps">
 </head>
 <body>
     <div id="vt-header-mount"></div>
@@ -44,15 +44,106 @@
                 <div id="scan-output-area" class="vt-mt-2"></div>
             </section>
 
-            <!-- HƯỚNG DẪN 4 BƯỚC -->
-            <section class="vt-card vt-mt-3">
-                <h2 style="margin:0 0 12px; font-size:1.15rem; color:#0a2558;">Cách quét mã QR &amp; mã vạch online</h2>
-                <ol class="vt-muted" style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px;">
-                    <li>Bấm <strong>“Quét bằng camera”</strong> và cấp quyền truy cập camera cho trình duyệt (yêu cầu HTTPS hoặc localhost).</li>
-                    <li>Đưa mã QR hoặc mã vạch vào giữa khung hình, giữ máy ổn định khoảng 1–2 giây đến khi nhận kết quả.</li>
-                    <li>Hoặc bấm <strong>“Tải ảnh lên”</strong> để quét trực tiếp từ ảnh chụp màn hình / ảnh chụp bao bì sản phẩm.</li>
-                    <li>Tem VeriTag (<code>VT...</code>) tự chuyển sang trang xác thực; mã vạch 1D chỉ mang tính tham khảo; mã QR ngoài hệ thống được hiển thị an toàn để bạn tự kiểm tra.</li>
-                </ol>
+            <!-- KHỐI 1: QUÉT MÃ CHỈ VỚI 3 BƯỚC -->
+            <section class="vt-guide-block" aria-labelledby="scan-steps-title">
+                <div class="vt-guide-head">
+                    <h2 id="scan-steps-title" class="vt-guide-title">Quét mã chỉ với 3 bước</h2>
+                    <p class="vt-guide-sub">Nhanh gọn trên cả điện thoại lẫn máy tính</p>
+                </div>
+                <div class="vt-step-grid-3">
+                    <article class="vt-step-card">
+                        <div class="vt-step-top">
+                            <span class="vt-step-num" aria-label="Bước 1">1</span>
+                            <span class="vt-step-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M4 8a2 2 0 0 1 2-2h2.2l1.3-1.8A1 1 0 0 1 10.3 4h3.4a1 1 0 0 1 .8.4L15.8 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z"></path>
+                                    <circle cx="12" cy="12.5" r="3.2"></circle>
+                                </svg>
+                            </span>
+                        </div>
+                        <h3 class="vt-step-title">Chọn cách quét</h3>
+                        <p class="vt-step-desc">Bật camera trực tiếp hoặc tải ảnh chứa mã từ thiết bị.</p>
+                    </article>
+
+                    <article class="vt-step-card">
+                        <div class="vt-step-top">
+                            <span class="vt-step-num" aria-label="Bước 2">2</span>
+                            <span class="vt-step-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M4 8V6a2 2 0 0 1 2-2h2"></path>
+                                    <path d="M16 4h2a2 2 0 0 1 2 2v2"></path>
+                                    <path d="M20 16v2a2 2 0 0 1-2 2h-2"></path>
+                                    <path d="M8 20H6a2 2 0 0 1-2-2v-2"></path>
+                                    <rect x="8.5" y="8.5" width="7" height="7" rx="1.2"></rect>
+                                </svg>
+                            </span>
+                        </div>
+                        <h3 class="vt-step-title">Căn mã vào giữa khung</h3>
+                        <p class="vt-step-desc">Giữ ổn định 1–2 giây để hệ thống tự nhận diện.</p>
+                    </article>
+
+                    <article class="vt-step-card">
+                        <div class="vt-step-top">
+                            <span class="vt-step-num" aria-label="Bước 3">3</span>
+                            <span class="vt-step-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M12 3l7 3v5c0 4.6-3 8.5-7 10-4-1.5-7-5.4-7-10V6l7-3z"></path>
+                                    <path d="M9 12.2l2 2 4.2-4.2"></path>
+                                </svg>
+                            </span>
+                        </div>
+                        <h3 class="vt-step-title">Xem kết quả ngay</h3>
+                        <p class="vt-step-desc">Xác thực hàng chính hãng hoặc đọc nội dung mã tức thì.</p>
+                    </article>
+                </div>
+            </section>
+
+            <!-- KHỐI 2: HỖ TRỢ ĐA DẠNG LOẠI MÃ -->
+            <section class="vt-guide-block" aria-labelledby="supported-codes-title">
+                <div class="vt-guide-head">
+                    <h2 id="supported-codes-title" class="vt-guide-title">Hỗ trợ đa dạng loại mã</h2>
+                    <p class="vt-guide-sub">Tự động nhận diện và hiển thị đúng ngữ cảnh</p>
+                </div>
+                <div class="vt-code-type-grid">
+                    <article class="vt-code-type-card is-veritag">
+                        <span class="vt-code-type-badge vt-badge-blue">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 3l7 3v5c0 4.6-3 8.5-7 10-4-1.5-7-5.4-7-10V6l7-3z"></path>
+                                <path d="M9 12.2l2 2 4.2-4.2"></path>
+                            </svg>
+                            <span>Tem VeriTag (VT...)</span>
+                        </span>
+                        <p class="vt-code-type-desc">Xác thực chính hãng, xem hành trình &amp; tích điểm.</p>
+                    </article>
+
+                    <article class="vt-code-type-card is-barcode">
+                        <span class="vt-code-type-badge vt-badge-amber">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 6v12"></path>
+                                <path d="M8 6v12"></path>
+                                <path d="M11 6v12"></path>
+                                <path d="M15 6v12"></path>
+                                <path d="M18 6v12"></path>
+                                <path d="M20 6v12"></path>
+                            </svg>
+                            <span>Mã vạch sản phẩm (EAN-13)</span>
+                        </span>
+                        <p class="vt-code-type-desc">Tra cứu thông tin tham khảo (không chứng minh thật/giả).</p>
+                    </article>
+
+                    <article class="vt-code-type-card is-generic">
+                        <span class="vt-code-type-badge vt-badge-slate">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="4" y="4" width="6" height="6" rx="1"></rect>
+                                <rect x="14" y="4" width="6" height="6" rx="1"></rect>
+                                <rect x="4" y="14" width="6" height="6" rx="1"></rect>
+                                <path d="M14 14h2v2h-2zM18 14h2v6h-6v-2"></path>
+                            </svg>
+                            <span>Mã QR bất kỳ</span>
+                        </span>
+                        <p class="vt-code-type-desc">Giải mã link, WiFi, văn bản an toàn ngay trên trình duyệt.</p>
+                    </article>
+                </div>
             </section>
         </div>
     </main>

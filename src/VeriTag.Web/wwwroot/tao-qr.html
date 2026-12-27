@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tạo mã QR miễn phí (PNG &amp; SVG) — VeriTag</title>
-    <link rel="stylesheet" href="/css/veritag.css">
+    <link rel="stylesheet" href="/css/veritag.css?v=steps">
     <style>
         .qr-gen-grid {
             display: grid;
@@ -78,14 +78,75 @@
                 </div>
             </section>
 
-            <section class="vt-card vt-mt-3">
-                <h2 style="margin:0 0 12px; font-size:1.15rem; color:#0a2558;">Cách tạo mã QR miễn phí</h2>
-                <ol class="vt-muted" style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px;">
-                    <li>Chọn loại nội dung cần mã hóa: <strong>Đường link</strong>, <strong>Văn bản</strong>, <strong>WiFi</strong> hoặc <strong>Số điện thoại</strong>.</li>
-                    <li>Nhập nội dung tương ứng — mã QR xem trước bên phải sẽ tự động cập nhật ngay lập tức.</li>
-                    <li>Chọn màu mã (nên giữ độ tương phản cao trên nền trắng) và kích thước PNG (nên chọn <code>2048 px</code> hoặc <code>SVG</code> khi in bao bì).</li>
-                    <li>Bấm tải PNG/SVG và quét thử bằng công cụ <a href="/quet-qr.html">Quét mã QR online</a> trước khi đưa đi in.</li>
-                </ol>
+            <!-- HƯỚNG DẪN TẠO MÃ QR -->
+            <section class="vt-guide-block" aria-labelledby="gen-steps-title">
+                <div class="vt-guide-head">
+                    <h2 id="gen-steps-title" class="vt-guide-title">Tạo mã QR chỉ với 4 bước</h2>
+                    <p class="vt-guide-sub">Xuất ảnh sắc nét chuẩn UTF-8 tiếng Việt ngay trên trình duyệt</p>
+                </div>
+                <div class="vt-step-grid-4">
+                    <article class="vt-step-card">
+                        <div class="vt-step-top">
+                            <span class="vt-step-num" aria-label="Bước 1">1</span>
+                            <span class="vt-step-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="4" y="4" width="7" height="7" rx="1.5"></rect>
+                                    <rect x="13" y="4" width="7" height="7" rx="1.5"></rect>
+                                    <rect x="4" y="13" width="7" height="7" rx="1.5"></rect>
+                                    <rect x="13" y="13" width="7" height="7" rx="1.5"></rect>
+                                </svg>
+                            </span>
+                        </div>
+                        <h3 class="vt-step-title">Chọn loại nội dung</h3>
+                        <p class="vt-step-desc">Chọn Đường link, Văn bản, WiFi hoặc Số điện thoại cần mã hóa.</p>
+                    </article>
+
+                    <article class="vt-step-card">
+                        <div class="vt-step-top">
+                            <span class="vt-step-num" aria-label="Bước 2">2</span>
+                            <span class="vt-step-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M12 20h9"></path>
+                                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>
+                                </svg>
+                            </span>
+                        </div>
+                        <h3 class="vt-step-title">Nhập thông tin</h3>
+                        <p class="vt-step-desc">Mã QR xem trước bên phải tự động cập nhật ngay khi bạn nhập.</p>
+                    </article>
+
+                    <article class="vt-step-card">
+                        <div class="vt-step-top">
+                            <span class="vt-step-num" aria-label="Bước 3">3</span>
+                            <span class="vt-step-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="9"></circle>
+                                    <circle cx="9" cy="10" r="1"></circle>
+                                    <circle cx="15" cy="10" r="1"></circle>
+                                    <circle cx="12" cy="7.5" r="1"></circle>
+                                    <path d="M14.5 15.5a2.5 2.5 0 0 0-5 0"></path>
+                                </svg>
+                            </span>
+                        </div>
+                        <h3 class="vt-step-title">Tùy chỉnh màu &amp; cỡ</h3>
+                        <p class="vt-step-desc">Giữ độ tương phản cao; chọn 2048 px hoặc SVG khi cần in bao bì.</p>
+                    </article>
+
+                    <article class="vt-step-card">
+                        <div class="vt-step-top">
+                            <span class="vt-step-num" aria-label="Bước 4">4</span>
+                            <span class="vt-step-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M12 3v12"></path>
+                                    <path d="M7 10l5 5 5-5"></path>
+                                    <path d="M5 20h14"></path>
+                                </svg>
+                            </span>
+                        </div>
+                        <h3 class="vt-step-title">Tải về &amp; quét thử</h3>
+                        <p class="vt-step-desc">Tải PNG/SVG và kiểm tra lại bằng <a href="/quet-qr.html">Quét mã QR online</a>.</p>
+                    </article>
+                </div>
             </section>
         </div>
     </main>

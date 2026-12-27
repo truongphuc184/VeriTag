@@ -841,6 +841,192 @@ img {
 .vt-badge-amber { background: var(--vt-warn-bg); color: #b45309; }
 .vt-badge-red { background: var(--vt-danger-bg); color: #b91c1c; }
 .vt-badge-navy { background: #e2e8f0; color: var(--vt-navy); }
+.vt-badge-slate { background: #eaf0f6; color: #334155; }
+
+/* ==================== VISUAL GUIDE & STEP CARDS ==================== */
+.vt-guide-block {
+    margin-top: 28px;
+}
+
+.vt-guide-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.vt-guide-title {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: var(--vt-navy);
+    letter-spacing: -0.01em;
+}
+
+.vt-guide-sub {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--vt-muted);
+}
+
+.vt-step-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.vt-step-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.vt-step-card {
+    background: linear-gradient(180deg, #ffffff 0%, var(--vt-ice) 100%);
+    border: 1px solid var(--vt-border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 6px 18px rgba(10, 37, 88, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.vt-step-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(10, 37, 88, 0.09);
+    border-color: #c7dbfb;
+}
+
+.vt-step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.vt-step-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--vt-primary), var(--vt-navy));
+    color: #fff;
+    font-size: 0.84rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(11, 94, 215, 0.25);
+    flex-shrink: 0;
+}
+
+.vt-step-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--vt-ice-2);
+    color: var(--vt-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.vt-step-icon svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.vt-step-title {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--vt-navy);
+    line-height: 1.3;
+}
+
+.vt-step-desc {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--vt-muted);
+    line-height: 1.5;
+}
+
+.vt-code-type-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.vt-code-type-card {
+    background: #fff;
+    border: 1px solid var(--vt-border);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 5px 16px rgba(10, 37, 88, 0.04);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vt-code-type-card:hover {
+    border-color: #c7dbfb;
+    box-shadow: 0 10px 24px rgba(10, 37, 88, 0.08);
+}
+
+.vt-code-type-card.is-veritag {
+    background: linear-gradient(180deg, #ffffff 0%, #f4f8ff 100%);
+    border-color: #cfe0fc;
+}
+
+.vt-code-type-card.is-barcode {
+    background: linear-gradient(180deg, #ffffff 0%, #fffdf5 100%);
+    border-color: #fde68a;
+}
+
+.vt-code-type-card.is-generic {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-color: #dce4ee;
+}
+
+.vt-code-type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.vt-code-type-badge svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.vt-code-type-desc {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--vt-muted);
+    line-height: 1.48;
+}
 
 .vt-timeline {
     position: relative;
@@ -1055,7 +1241,8 @@ img {
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1024px) {
     .vt-pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .vt-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vt-grid-4,
+    .vt-step-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vt-hero-grid { grid-template-columns: 1fr; }
     .vt-plan-card.featured { transform: none; }
 }
@@ -1092,6 +1279,9 @@ img {
     .vt-grid-2,
     .vt-grid-3,
     .vt-grid-4,
+    .vt-step-grid-3,
+    .vt-step-grid-4,
+    .vt-code-type-grid,
     .vt-pricing-grid,
     .vt-benefit-strip {
         grid-template-columns: 1fr;
