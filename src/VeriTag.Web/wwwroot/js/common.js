@@ -245,8 +245,7 @@
             ]),
             buildDropdown("Công cụ", [
                 { label: "Quét QR Online", sub: "Quét camera hoặc tải ảnh không cần app", href: "/quet-qr.html" },
-                { label: "Tạo mã QR miễn phí", sub: "Xuất PNG sắc nét & SVG trực tiếp", href: "/tao-qr.html" },
-                { label: "In tem A4 Demo", sub: "In tờ tóm tắt & lưới tem 3 cột", href: "/in-tem-demo.html" }
+                { label: "Tạo mã QR miễn phí", sub: "Xuất PNG sắc nét & SVG trực tiếp", href: "/tao-qr.html" }
             ]),
             el("li", { class: "vt-nav-item" }, [
                 el("a", { class: "vt-nav-link" + (activeKey === "pricing" ? " active" : ""), href: "/bang-gia.html", text: "Bảng giá" })
@@ -306,8 +305,7 @@
                     el("div", {}, [
                         el("h4", { text: "Công cụ miễn phí" }),
                         el("p", {}, [el("a", { href: "/quet-qr.html", text: "Quét QR & mã vạch online" })]),
-                        el("p", {}, [el("a", { href: "/tao-qr.html", text: "Tạo mã QR miễn phí (PNG/SVG)" })]),
-                        el("p", {}, [el("a", { href: "/in-tem-demo.html", text: "In bộ tem Demo A4" })])
+                        el("p", {}, [el("a", { href: "/tao-qr.html", text: "Tạo mã QR miễn phí (PNG/SVG)" })])
                     ]),
                     el("div", {}, [
                         el("h4", { text: "Cổng truy cập" }),
