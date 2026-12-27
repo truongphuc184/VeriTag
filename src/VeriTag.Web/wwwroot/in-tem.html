@@ -2,103 +2,10 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>In tờ tem A4 Demo — VeriTag</title>
-    <link rel="stylesheet" href="/css/veritag.css">
-    <style>
-        .print-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px;
-        }
-        .stamp-sheet-card {
-            background: #fff;
-            border: 1.5px dashed #93c5fd;
-            border-radius: 14px;
-            padding: 14px;
-            display: flex;
-            gap: 14px;
-            align-items: center;
-            break-inside: avoid;
-        }
-        .stamp-sheet-qr {
-            width: 96px;
-            height: 96px;
-            flex-shrink: 0;
-            border: 1px solid var(--vt-border);
-            border-radius: 8px;
-        }
-        @media print {
-            #vt-header-mount, #vt-footer-mount, .no-print { display: none !important; }
-            body { background: #fff !important; }
-            .vt-container { max-width: 100% !important; padding: 0 !important; }
-        }
-        @media (max-width: 720px) {
-            .print-grid { grid-template-columns: 1fr; }
-        }
-    </style>
+    <meta http-equiv="refresh" content="0;url=/in-tem-demo.html">
+    <title>Chuyển tới trang In bộ tem Demo A4 — VeriTag</title>
 </head>
-<body style="background:var(--vt-ice);">
-    <div id="vt-header-mount"></div>
-
-    <main class="vt-section-sm">
-        <div class="vt-container">
-            <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-                <div>
-                    <span class="vt-kicker">TRANG IN TEM DEMO A4</span>
-                    <h1 class="vt-title" style="margin:6px 0 4px;">10 Mã tem câu chuyện mẫu VeriTag</h1>
-                    <p class="vt-muted vt-small" style="margin:0;">Quét trực tiếp từng mã QR để mở đường dẫn thật <code>/s/VTDEMO0001..10</code>. Mã PIN không hiển thị công khai (xem bảng dev nội bộ).</p>
-                </div>
-                <button id="btn-print-a4" type="button" class="vt-btn vt-btn-primary">In tờ A4</button>
-            </div>
-
-            <div id="print-stories-grid" class="print-grid">
-                <p class="vt-muted">Đang tải danh sách tem demo...</p>
-            </div>
-        </div>
-    </main>
-
-    <div id="vt-footer-mount"></div>
-
-    <script src="/vendor/qrcode.min.js"></script>
-    <script src="/js/common.js"></script>
-    <script>
-        (() => {
-            "use strict";
-            VeriTag.initShell("print");
-            document.getElementById("btn-print-a4").addEventListener("click", () => window.print());
-
-            async function loadStories() {
-                const grid = document.getElementById("print-stories-grid");
-                const res = await VeriTag.apiFetch("/api/public/demo-stories");
-                VeriTag.clear(grid);
-                if (!res.ok || !Array.isArray(res.data)) {
-                    grid.appendChild(VeriTag.el("p", { class: "vt-muted", text: "Không tải được danh sách tem demo." }));
-                    return;
-                }
-                for (const item of res.data) {
-                    const qrCanvas = VeriTag.el("canvas", { class: "stamp-sheet-qr" });
-                    const targetUrl = window.location.origin + "/s/" + item.maTem;
-                    const card = VeriTag.el("article", { class: "stamp-sheet-card" }, [
-                        qrCanvas,
-                        VeriTag.el("div", { style: "flex:1;" }, [
-                            VeriTag.el("div", { style: "display:flex; justify-content:space-between; gap:6px; align-items:center;" }, [
-                                VeriTag.el("a", { href: "/s/" + encodeURIComponent(item.maTem), style: "font-weight:800; color:#0a2558;", text: item.maTem }),
-                                VeriTag.el("span", { class: "vt-badge vt-badge-blue", text: "Sê-ri #" + item.soSeriTrongLo })
-                            ]),
-                            VeriTag.el("div", { class: "vt-small", style: "font-weight:700; margin-top:4px;", text: item.tenSanPham }),
-                            VeriTag.el("div", { class: "vt-small vt-muted", text: "Lô: " + item.soLo + " • " + VeriTag.labelStampStatus(item.trangThai) }),
-                            VeriTag.el("div", { class: "vt-small vt-mt-1", text: item.ghiChuDemo })
-                        ])
-                    ]);
-                    grid.appendChild(card);
-                    try {
-                        VeriTag.renderQrToCanvas(qrCanvas, targetUrl, 220, "#0A2558", "#FFFFFF");
-                    } catch {}
-                }
-            }
-            loadStories();
-        })();
-    </script>
+<body>
+    <p>Đang chuyển tới <a href="/in-tem-demo.html">Trang In bộ tem Demo A4</a>...</p>
 </body>
 </html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cổng Quản trị viên — VeriTag Admin</title>
+    <link rel="stylesheet" href="/css/veritag.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <style>
+        @media print {
+            .vt-dash-shell, .no-print { display: none !important; }
+            .vt-modal-backdrop { position: static !important; background: #fff !important; padding: 0 !important; }
+            .vt-modal { max-width: 100% !important; max-height: none !important; box-shadow: none !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body class="vt-dash-body">
+    <div id="admin-guard" class="vt-container vt-section vt-hidden" style="max-width:580px; text-align:center;"></div>
+
+    <div id="admin-shell" class="vt-dash-shell vt-hidden">
+        <aside class="vt-sidebar">
+            <a href="/index.html" class="vt-sb-brand">
+                <span class="vt-brand-mark">VT</span>
+                <span>
+                    <strong>VeriTag Admin</strong>
+                    <small>Quản trị trung tâm</small>
+                </span>
+            </a>
+
+            <nav id="admin-sb-nav" class="vt-sb-nav"></nav>
+
+            <div class="vt-sb-footer">
+                <a href="/in-tem-demo.html" class="vt-btn vt-btn-primary vt-btn-sm vt-btn-block">In bộ tem Demo A4</a>
+                <a href="/index.html" class="vt-btn vt-btn-ghost vt-btn-sm vt-btn-block">← Về trang chủ</a>
+                <button id="btn-admin-logout" type="button" class="vt-btn vt-btn-danger vt-btn-sm vt-btn-block">Đăng xuất</button>
+            </div>
+        </aside>
+
+        <div class="vt-dash-main">
+            <header class="vt-dash-topbar">
+                <div>
+                    <h1 id="admin-page-title" style="margin:0; font-size:1.25rem; color:#0f172a;">Tổng quan hệ thống</h1>
+                    <div id="admin-subtitle" class="vt-small vt-muted"></div>
+                </div>
+                <div class="vt-cta-row">
+                    <a href="/swagger" class="vt-btn vt-btn-outline vt-btn-sm">Swagger API</a>
+                    <a href="/quet-qr.html" class="vt-btn vt-btn-ghost vt-btn-sm">Quét QR</a>
+                </div>
+            </header>
+
+            <main id="admin-content" class="vt-dash-content"></main>
+        </div>
+    </div>
+
+    <!-- MODAL XUẤT & IN BỘ TEM 1 LẦN DUY NHẤT -->
+    <div id="print-modal-backdrop" class="vt-modal-backdrop vt-hidden">
+        <div id="print-modal" class="vt-modal"></div>
+    </div>
+
+    <script src="/vendor/qrcode.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -247,7 +247,7 @@
                 { label: "Quét QR Online", sub: "Quét camera hoặc tải ảnh không cần app", href: "/quet-qr.html" },
                 { label: "Tạo mã QR miễn phí", sub: "Xuất PNG sắc nét & SVG trực tiếp", href: "/tao-qr.html" },
                 { label: "Demo tương tác", sub: "Trải nghiệm 3 tình huống quét tem", href: "/demo.html" },
-                { label: "In tem A4 Demo", sub: "Xem & in danh sách tem câu chuyện mẫu", href: "/in-tem.html" }
+                { label: "In tem A4 Demo", sub: "In tờ tóm tắt & lưới tem 3 cột", href: "/in-tem-demo.html" }
             ]),
             el("li", { class: "vt-nav-item" }, [
                 el("a", { class: "vt-nav-link" + (activeKey === "pricing" ? " active" : ""), href: "/bang-gia.html", text: "Bảng giá" })
@@ -309,7 +309,7 @@
                         el("h4", { text: "Công cụ miễn phí" }),
                         el("p", {}, [el("a", { href: "/quet-qr.html", text: "Quét QR & mã vạch online" })]),
                         el("p", {}, [el("a", { href: "/tao-qr.html", text: "Tạo mã QR miễn phí (PNG/SVG)" })]),
-                        el("p", {}, [el("a", { href: "/in-tem.html", text: "In tờ tem A4 demo" })])
+                        el("p", {}, [el("a", { href: "/in-tem-demo.html", text: "In bộ tem Demo A4" })])
                     ]),
                     el("div", {}, [
                         el("h4", { text: "Cổng truy cập" }),
@@ -383,6 +383,98 @@
             "</svg>";
     }
 
+    function renderBarChartSvg(container, items, labelKey, valueKey, barColor = "#0B5ED7") {
+        clear(container);
+        if (!items || items.length === 0) {
+            container.appendChild(el("p", { class: "vt-small vt-muted", text: "Chưa có dữ liệu biểu đồ." }));
+            return;
+        }
+        const NS = "http://www.w3.org/2000/svg";
+        const width = 620;
+        const height = 210;
+        const padLeft = 36;
+        const padBottom = 34;
+        const padTop = 24;
+        const padRight = 16;
+        const chartW = width - padLeft - padRight;
+        const chartH = height - padTop - padBottom;
+        const maxVal = Math.max(1, ...items.map((x) => Number(x[valueKey] || 0)));
+
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+        svg.setAttribute("style", "width:100%; height:auto; display:block;");
+
+        // Grid lines
+        for (let g = 0; g <= 4; g++) {
+            const y = padTop + (chartH * g) / 4;
+            const line = document.createElementNS(NS, "line");
+            line.setAttribute("x1", String(padLeft));
+            line.setAttribute("x2", String(width - padRight));
+            line.setAttribute("y1", String(y));
+            line.setAttribute("y2", String(y));
+            line.setAttribute("stroke", "#E2E8F0");
+            line.setAttribute("stroke-dasharray", g === 4 ? "0" : "4 4");
+            svg.appendChild(line);
+
+            const val = Math.round(maxVal * (1 - g / 4));
+            const tick = document.createElementNS(NS, "text");
+            tick.setAttribute("x", String(padLeft - 6));
+            tick.setAttribute("y", String(y + 4));
+            tick.setAttribute("text-anchor", "end");
+            tick.setAttribute("font-size", "11");
+            tick.setAttribute("fill", "#64748B");
+            tick.textContent = String(val);
+            svg.appendChild(tick);
+        }
+
+        const slotW = chartW / items.length;
+        const barW = Math.min(44, Math.max(16, slotW * 0.56));
+
+        items.forEach((item, idx) => {
+            const val = Number(item[valueKey] || 0);
+            const h = (val / maxVal) * chartH;
+            const x = padLeft + idx * slotW + (slotW - barW) / 2;
+            const y = padTop + chartH - h;
+
+            const rect = document.createElementNS(NS, "rect");
+            rect.setAttribute("x", String(x));
+            rect.setAttribute("y", String(y));
+            rect.setAttribute("width", String(barW));
+            rect.setAttribute("height", String(Math.max(2, h)));
+            rect.setAttribute("rx", "6");
+            rect.setAttribute("fill", barColor);
+            svg.appendChild(rect);
+
+            const vText = document.createElementNS(NS, "text");
+            vText.setAttribute("x", String(x + barW / 2));
+            vText.setAttribute("y", String(y - 6));
+            vText.setAttribute("text-anchor", "middle");
+            vText.setAttribute("font-size", "11");
+            vText.setAttribute("font-weight", "700");
+            vText.setAttribute("fill", "#0F172A");
+            vText.textContent = String(val);
+            svg.appendChild(vText);
+
+            const rawLabel = String(item[labelKey] || "");
+            const shortLabel = rawLabel.length === 10 && rawLabel[4] === "-" ? rawLabel.slice(5) : rawLabel;
+            const lText = document.createElementNS(NS, "text");
+            lText.setAttribute("x", String(x + barW / 2));
+            lText.setAttribute("y", String(height - 10));
+            lText.setAttribute("text-anchor", "middle");
+            lText.setAttribute("font-size", "11");
+            lText.setAttribute("fill", "#475569");
+            lText.textContent = shortLabel;
+            svg.appendChild(lText);
+        });
+
+        container.appendChild(svg);
+    }
+
+    function formatPinGroup(pin) {
+        const s = String(pin || "").replace(/\D/g, "");
+        return s.length === 6 ? (s.slice(0, 3) + " " + s.slice(3)) : s;
+    }
+
     window.VeriTag = {
         el,
         clear,
@@ -396,6 +488,7 @@
         formatMoney,
         formatDate,
         formatDateTime,
+        formatPinGroup,
         labelVerificationBadge,
         labelClaimStatus,
         labelStampStatus,
@@ -404,6 +497,7 @@
             renderFooter();
         },
         renderQrToCanvas,
-        buildQrSvgString
+        buildQrSvgString,
+        renderBarChartSvg
     };
 })();

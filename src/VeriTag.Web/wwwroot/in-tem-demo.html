@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>In bộ tem Demo A4 — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <style>
+        .a4-toolbar {
+            background: #fff;
+            border: 1px solid var(--vt-border);
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow: var(--vt-shadow);
+            margin-bottom: 20px;
+        }
+        .a4-sheet {
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 22px;
+            box-shadow: var(--vt-shadow);
+        }
+        .batch-group-header {
+            background: #eff6ff;
+            border-left: 4px solid #0b5ed7;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin: 18px 0 12px;
+        }
+        .cut-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .cut-label {
+            border: 1.4px dashed #64748b;
+            border-radius: 8px;
+            padding: 9px;
+            display: flex;
+            gap: 9px;
+            align-items: center;
+            background: #fff;
+            break-inside: avoid;
+        }
+        .cut-label canvas {
+            width: 76px;
+            height: 76px;
+            flex-shrink: 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+        }
+        .cut-meta {
+            min-width: 0;
+            font-size: 0.74rem;
+            line-height: 1.35;
+        }
+        .cut-meta strong {
+            color: #0a2558;
+            display: block;
+            font-size: 0.78rem;
+        }
+        .cut-pin {
+            font-family: ui-monospace, Consolas, monospace;
+            font-weight: 800;
+            color: #b91c1c;
+            font-size: 0.8rem;
+        }
+        .cut-note {
+            font-style: italic;
+            color: #475569;
+            font-size: 0.7rem;
+            margin-top: 2px;
+        }
+        .bottle-pair-sheet {
+            border: 2px solid #0b5ed7;
+        }
+        .bottle-pair-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-top: 14px;
+        }
+        .bottle-sticker {
+            border: 2px dashed #0f172a;
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            break-inside: avoid;
+        }
+        .bottle-sticker canvas {
+            width: 112px;
+            height: 112px;
+            flex-shrink: 0;
+        }
+
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
+        }
+
+        @media print {
+            #vt-header-mount, #vt-footer-mount, .no-print { display: none !important; }
+            body { background: #fff !important; }
+            .vt-container { max-width: 100% !important; padding: 0 !important; }
+            .a4-sheet {
+                border: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .page-break {
+                page-break-before: always;
+                break-before: page;
+            }
+            .cut-grid-3 {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 7px !important;
+            }
+            body.print-bottles-only #sheet-summary,
+            body.print-bottles-only #sheet-batches {
+                display: none !important;
+            }
+            body:not(.print-bottles-only) #sheet-bottles {
+                display: none !important;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .cut-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .bottle-pair-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 560px) {
+            .cut-grid-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body style="background:var(--vt-ice);">
+    <div id="vt-header-mount"></div>
+
+    <main class="vt-section-sm">
+        <div class="vt-container">
+            <!-- THANH ĐIỀU KHIỂN (ẨN KHI IN) -->
+            <section class="a4-toolbar no-print">
+                <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px;">
+                    <div style="flex:1; min-width:260px;">
+                        <span class="vt-kicker">BỘ TEM IN THUYẾT TRÌNH A4</span>
+                        <h1 style="margin:6px 0 8px; font-size:1.35rem; color:#0a2558;">In bộ tem Demo A4 &amp; Cặp tem dán 2 chai nước</h1>
+                        <label for="base-url-input" class="vt-small" style="font-weight:700; color:#0a2558; display:block; margin-bottom:4px;">
+                            Base URL trỏ về khi quét bằng điện thoại (dán link HTTPS tunnel, vd: https://xxx.trycloudflare.com)
+                        </label>
+                        <div style="display:flex; gap:8px;">
+                            <input id="base-url-input" type="url" class="vt-input vt-mono" placeholder="https://...">
+                            <button id="btn-apply-url" type="button" class="vt-btn vt-btn-outline" style="white-space:nowrap;">Cập nhật QR</button>
+                        </div>
+                    </div>
+                    <div class="vt-cta-row">
+                        <button id="btn-print-full" type="button" class="vt-btn vt-btn-primary">🖨 In bộ tem (A4)</button>
+                        <button id="btn-print-bottles" type="button" class="vt-btn vt-btn-gold">🍾 In cặp tem dán 2 chai nước (1 thật + 1 giả photo)</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TRANG 1: TỜ TÓM TẮT DEMO -->
+            <section id="sheet-summary" class="a4-sheet">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; border-bottom:2px solid #0b5ed7; padding-bottom:12px; margin-bottom:14px;">
+                    <div>
+                        <h2 style="margin:0; font-size:1.35rem; color:#0a2558;">VERITAG — TỜ TÓM TẮT BỘ TEM DEMO (A4)</h2>
+                        <div class="vt-small vt-muted">Hệ thống tem xác thực điện tử 2 lớp &amp; truy xuất nguồn gốc sản phẩm</div>
+                    </div>
+                    <div style="text-align:right;" class="vt-small">
+                        <div><strong>Thời điểm in:</strong> <span id="print-time"></span></div>
+                        <div><strong>Base URL:</strong> <span id="print-base-url" class="vt-mono"></span></div>
+                    </div>
+                </div>
+
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; margin-bottom:16px;">
+                    <strong style="color:#0a2558; font-size:0.92rem;">Cách thử nhanh trên điện thoại (4 bước):</strong>
+                    <ol class="vt-small" style="margin:6px 0 0; padding-left:18px; display:flex; flex-direction:column; gap:3px;">
+                        <li>Mở camera điện thoại (hoặc vào <code>/quet-qr.html</code>) quét mã QR trên tem cần thử.</li>
+                        <li>Quan sát kết quả quét lần 1 (xanh lá — Chính hãng) và quét lại từ máy thứ 2 (cảnh báo nghi ngờ quét lặp).</li>
+                        <li>Nhập <strong>Mã bí mật 6 số</strong> tương ứng để xem Timeline hành trình, lịch sử quét và kích hoạt bảo hành điện tử 3 bước.</li>
+                        <li>Đăng nhập <code>khach1@veritag.local</code> để cộng điểm, đổi E-Voucher <code>VTV...</code> và đưa Đại lý <code>daily.hn@veritag.local</code> quét dùng 1 lần.</li>
+                    </ol>
+                </div>
+
+                <h3 style="margin:0 0 8px; font-size:1rem; color:#0a2558;">Các tem có câu chuyện riêng (Bộ dữ liệu Demo Development)</h3>
+                <div class="vt-table-wrap">
+                    <table class="vt-data-table" style="font-size:0.8rem; min-width:0;">
+                        <thead>
+                            <tr>
+                                <th>Mã tem</th>
+                                <th>Sản phẩm</th>
+                                <th>Sê-ri</th>
+                                <th>Mã bí mật (Dev)</th>
+                                <th>Điểm nổi bật / Kịch bản</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summary-stories-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- CÁC TRANG SAU: LƯỚI 3 CỘT GOM NHÓM THEO TỪNG LÔ -->
+            <section id="sheet-batches" class="a4-sheet page-break">
+                <h2 style="margin:0 0 6px; font-size:1.15rem; color:#0a2558;">Bộ nhãn tem cắt dán theo từng lô (Lưới 3 cột viền nét đứt)</h2>
+                <p class="vt-small vt-muted" style="margin:0 0 12px;">Cắt theo đường nét đứt để dán thử lên sản phẩm mẫu. Mọi mã QR đều trỏ về Base URL đang cấu hình.</p>
+                <div id="batch-groups-container"></div>
+            </section>
+
+            <!-- KHỐI IN RIÊNG CẶP TEM DÁN 2 CHAI NƯỚC (1 THẬT + 1 GIẢ PHOTO TRÙNG MÃ) -->
+            <section id="sheet-bottles" class="a4-sheet bottle-pair-sheet">
+                <div style="border-bottom:2px solid #0b5ed7; padding-bottom:10px;">
+                    <h2 style="margin:0; font-size:1.2rem; color:#0a2558;">CẶP TEM DEMO 2 CHAI NƯỚC — 1 HÀNG THẬT + 1 HÀNG GIẢ PHOTO TRÙNG MÃ</h2>
+                    <p class="vt-small vt-muted" style="margin:4px 0 0;">
+                        Cả 2 nhãn đều mang cùng mã <strong class="vt-mono">VTDEMO0001</strong> (PIN demo: <strong class="vt-mono">123 456</strong>).
+                        Dán Nhãn 1 lên chai nước thật (quét trước bằng máy A → Hàng thật lần đầu), dán Nhãn 2 lên chai giả photo (quét sau bằng máy B → Cảnh báo Nghi ngờ quét lặp &amp; ước tính 2 thiết bị).
+                    </p>
+                </div>
+                <div id="bottle-pair-grid" class="bottle-pair-grid"></div>
+            </section>
+        </div>
+    </main>
+
+    <div id="vt-footer-mount"></div>
+
+    <script src="/vendor/qrcode.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        (() => {
+            "use strict";
+            VeriTag.initShell("print");
+
+            // Bản đồ mã PIN chỉ dùng hiển thị cho 10 tem demo dev (API hoàn toàn không trả về PIN)
+            const DEV_DEMO_PINS = {
+                VTDEMO0001: "123456",
+                VTDEMO0002: "234567",
+                VTDEMO0003: "345678",
+                VTDEMO0004: "456789",
+                VTDEMO0005: "567890",
+                VTDEMO0006: "678901",
+                VTDEMO0007: "789012",
+                VTDEMO0008: "890123",
+                VTDEMO0009: "901234",
+                VTDEMO0010: "012345"
+            };
+
+            const baseUrlInput = document.getElementById("base-url-input");
+            const printTimeEl = document.getElementById("print-time");
+            const printBaseEl = document.getElementById("print-base-url");
+            const summaryTbody = document.getElementById("summary-stories-tbody");
+            const groupsHost = document.getElementById("batch-groups-container");
+            const bottleGrid = document.getElementById("bottle-pair-grid");
+
+            let storiesData = [];
+            baseUrlInput.value = window.location.origin;
+
+            function getCleanBaseUrl() {
+                const raw = baseUrlInput.value.trim().replace(/\/+$/, "");
+                return raw || window.location.origin;
+            }
+
+            function renderAll() {
+                const baseUrl = getCleanBaseUrl();
+                printTimeEl.textContent = new Date().toLocaleString("vi-VN");
+                printBaseEl.textContent = baseUrl;
+
+                // 1. Bảng tóm tắt Trang 1
+                VeriTag.clear(summaryTbody);
+                for (const s of storiesData) {
+                    const pin = DEV_DEMO_PINS[s.maTem] ? VeriTag.formatPinGroup(DEV_DEMO_PINS[s.maTem]) : "—";
+                    summaryTbody.appendChild(VeriTag.el("tr", {}, [
+                        VeriTag.el("td", { class: "vt-mono", style: "font-weight:700;", text: s.maTem }),
+                        VeriTag.el("td", { text: s.tenSanPham }),
+                        VeriTag.el("td", { text: "#" + s.soSeriTrongLo }),
+                        VeriTag.el("td", { class: "vt-mono", style: "font-weight:800; color:#b91c1c;", text: pin }),
+                        VeriTag.el("td", { text: s.ghiChuDemo })
+                    ]));
+                }
+
+                // 2. Gom nhóm theo từng lô -> lưới 3 cột nét đứt
+                VeriTag.clear(groupsHost);
+                const grouped = new Map();
+                for (const s of storiesData) {
+                    if (!grouped.has(s.soLo)) {
+                        grouped.set(s.soLo, { meta: s, items: [] });
+                    }
+                    grouped.get(s.soLo).items.push(s);
+                }
+
+                for (const [soLo, group] of grouped.entries()) {
+                    const m = group.meta;
+                    groupsHost.appendChild(VeriTag.el("div", { class: "batch-group-header" }, [
+                        VeriTag.el("strong", { style: "color:#0a2558;", text: m.tenSanPham + " — Lô " + soLo }),
+                        VeriTag.el("div", {
+                            class: "vt-small vt-muted",
+                            text: "Doanh nghiệp: " + m.tenDoanhNghiep +
+                                " • NSX: " + VeriTag.formatDate(m.ngaySanXuat) +
+                                " • HSD: " + VeriTag.formatDate(m.hanSuDung) +
+                                " • Số tem in mẫu: " + group.items.length
+                        })
+                    ]));
+
+                    const grid = VeriTag.el("div", { class: "cut-grid-3" });
+                    for (const it of group.items) {
+                        const qrCanvas = VeriTag.el("canvas");
+                        const scanUrl = baseUrl + "/s/" + it.maTem;
+                        const pin = DEV_DEMO_PINS[it.maTem] ? VeriTag.formatPinGroup(DEV_DEMO_PINS[it.maTem]) : "—";
+
+                        grid.appendChild(VeriTag.el("div", { class: "cut-label" }, [
+                            qrCanvas,
+                            VeriTag.el("div", { class: "cut-meta" }, [
+                                VeriTag.el("strong", { text: it.tenSanPham }),
+                                VeriTag.el("div", { text: "Lô " + it.soLo + " • Sê-ri #" + it.soSeriTrongLo }),
+                                VeriTag.el("div", { class: "vt-mono", style: "font-weight:700; color:#0b5ed7;", text: it.maTem }),
+                                VeriTag.el("div", { class: "cut-pin", text: "PIN: " + pin }),
+                                VeriTag.el("div", { class: "cut-note", text: it.ghiChuDemo })
+                            ])
+                        ]));
+
+                        try { VeriTag.renderQrToCanvas(qrCanvas, scanUrl, 180, "#0A2558", "#FFFFFF"); } catch {}
+                    }
+                    groupsHost.appendChild(grid);
+                }
+
+                // 3. Cặp tem dán 2 chai nước (1 thật + 1 giả photo trùng mã VTDEMO0001)
+                VeriTag.clear(bottleGrid);
+                const waterItem = storiesData.find((x) => x.maTem === "VTDEMO0001") || storiesData[0];
+                if (waterItem) {
+                    const pairConfigs = [
+                        {
+                            tagLabel: "CHAI A — TEM GỐC CHÍNH HÃNG (QUÉT LẦN 1)",
+                            badgeCls: "vt-badge vt-badge-green",
+                            note: "Dán lên chai nước thật. Quét trước bằng điện thoại 1 → Xanh lá (Chính hãng lần đầu)."
+                        },
+                        {
+                            tagLabel: "CHAI B — TEM GIẢ PHOTO TRÙNG MÃ (QUÉT LẦN 2)",
+                            badgeCls: "vt-badge vt-badge-red",
+                            note: "Dán lên chai giả photo. Quét sau bằng điện thoại 2 → Cảnh báo nghi ngờ quét lặp (~2 thiết bị)."
+                        }
+                    ];
+
+                    for (const cfg of pairConfigs) {
+                        const qrCanvas = VeriTag.el("canvas");
+                        const scanUrl = baseUrl + "/s/" + waterItem.maTem;
+                        bottleGrid.appendChild(VeriTag.el("div", { class: "bottle-sticker" }, [
+                            qrCanvas,
+                            VeriTag.el("div", {}, [
+                                VeriTag.el("span", { class: cfg.badgeCls, text: cfg.tagLabel }),
+                                VeriTag.el("strong", { style: "display:block; margin-top:6px; color:#0a2558;", text: waterItem.tenSanPham }),
+                                VeriTag.el("div", { class: "vt-mono", style: "font-weight:800; color:#0b5ed7; margin-top:4px;", text: "Mã tem: " + waterItem.maTem + " • Lô " + waterItem.soLo }),
+                                VeriTag.el("div", { class: "cut-pin", style: "margin-top:3px;", text: "Mã bí mật (cào): 123 456" }),
+                                VeriTag.el("div", { class: "cut-note", style: "margin-top:4px;", text: cfg.note })
+                            ])
+                        ]));
+                        try { VeriTag.renderQrToCanvas(qrCanvas, scanUrl, 240, "#0A2558", "#FFFFFF"); } catch {}
+                    }
+                }
+            }
+
+            document.getElementById("btn-apply-url").addEventListener("click", () => {
+                renderAll();
+                VeriTag.toast("Đã cập nhật toàn bộ mã QR theo Base URL: " + getCleanBaseUrl(), "success");
+            });
+
+            document.getElementById("btn-print-full").addEventListener("click", () => {
+                document.body.classList.remove("print-bottles-only");
+                renderAll();
+                window.print();
+            });
+
+            document.getElementById("btn-print-bottles").addEventListener("click", () => {
+                document.body.classList.add("print-bottles-only");
+                renderAll();
+                window.print();
+                setTimeout(() => document.body.classList.remove("print-bottles-only"), 1000);
+            });
+
+            async function init() {
+                const res = await VeriTag.apiFetch("/api/public/demo-stories");
+                if (res.ok && Array.isArray(res.data)) {
+                    storiesData = res.data;
+                    renderAll();
+                }
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>

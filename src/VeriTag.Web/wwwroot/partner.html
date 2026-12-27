@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cổng Đối tác chuỗi cung ứng — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body class="vt-dash-body">
+    <div id="partner-guard" class="vt-container vt-section vt-hidden" style="max-width:580px; text-align:center;"></div>
+
+    <div id="partner-shell" class="vt-dash-shell vt-hidden">
+        <aside class="vt-sidebar">
+            <a href="/index.html" class="vt-sb-brand">
+                <span class="vt-brand-mark">VT</span>
+                <span>
+                    <strong>VeriTag Partner</strong>
+                    <small id="sb-partner-role">Chuỗi cung ứng</small>
+                </span>
+            </a>
+
+            <nav id="partner-sb-nav" class="vt-sb-nav"></nav>
+
+            <div class="vt-sb-footer">
+                <a href="/index.html" class="vt-btn vt-btn-ghost vt-btn-sm vt-btn-block">← Về trang chủ</a>
+                <button id="btn-partner-logout" type="button" class="vt-btn vt-btn-danger vt-btn-sm vt-btn-block">Đăng xuất</button>
+            </div>
+        </aside>
+
+        <div class="vt-dash-main">
+            <header class="vt-dash-topbar">
+                <div>
+                    <h1 id="partner-page-title" style="margin:0; font-size:1.25rem; color:#0f172a;">Tổng quan đối tác</h1>
+                    <div id="partner-subtitle" class="vt-small vt-muted"></div>
+                </div>
+                <div class="vt-cta-row">
+                    <a href="/quet-qr.html" class="vt-btn vt-btn-outline vt-btn-sm">Quét QR</a>
+                    <a href="/in-tem-demo.html" class="vt-btn vt-btn-ghost vt-btn-sm">In tem A4</a>
+                </div>
+            </header>
+
+            <main id="partner-content" class="vt-dash-content"></main>
+        </div>
+    </div>
+
+    <script src="/vendor/html5-qrcode.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script src="/js/partner.js"></script>
+</body>
+</html>

@@ -595,6 +595,8 @@ public sealed class PublicController : ControllerBase
             .AsNoTracking()
             .Include(t => t.LoSanPham)
                 .ThenInclude(l => l.SanPham)
+            .Include(t => t.LoSanPham)
+                .ThenInclude(l => l.DoanhNghiep)
             .Include(t => t.DongGoi)
             .Include(t => t.DonViHienTai)
             .Where(t => t.GhiChuDemo != null)
@@ -604,6 +606,9 @@ public sealed class PublicController : ControllerBase
                 t.SoSeriTrongLo,
                 t.LoSanPham.SoLo,
                 t.LoSanPham.SanPham.TenSanPham,
+                t.LoSanPham.DoanhNghiep.TenDonVi,
+                t.LoSanPham.NgaySanXuat,
+                t.LoSanPham.HanSuDung,
                 t.LoSanPham.SanPham.MaVachEan13,
                 t.TrangThai,
                 t.SoLuotQuet,

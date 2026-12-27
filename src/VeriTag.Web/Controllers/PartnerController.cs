@@ -472,6 +472,23 @@ public sealed class PartnerController : ControllerBase
         });
     }
 
+    [HttpGet("counterparties")]
+    public async Task<IActionResult> GetCounterpartiesAsync(CancellationToken cancellationToken)
+    {
+        var (partner, _, error) = await ResolveContextAsync(null, cancellationToken);
+        if (error is not null) return error;
+
+        var list = await _db.DoiTacs
+            .AsNoTracking()
+            .Where(d => d.DaDuyet && (partner == null || d.Id != partner.Id))
+            .OrderBy(d => d.LoaiDoiTac)
+            .ThenBy(d => d.TenDonVi)
+            .Select(d => new { d.Id, d.TenDonVi, d.LoaiDoiTac, d.TinhThanh })
+            .ToListAsync(cancellationToken);
+
+        return Ok(list);
+    }
+
     [HttpGet("handovers")]
     public async Task<IActionResult> GetHandoversAsync([FromQuery] int? doiTacId, CancellationToken cancellationToken)
     {
