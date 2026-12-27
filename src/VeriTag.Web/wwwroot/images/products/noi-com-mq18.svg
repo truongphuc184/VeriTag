@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Nồi cơm điện tử 1,8 lít MQ-18">
+  <defs>
+    <linearGradient id="bgMq18" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <linearGradient id="bodyMq18" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" rx="24" fill="url(#bgMq18)"/>
+  <ellipse cx="300" cy="346" rx="134" ry="16" fill="#0F172A" opacity="0.16"/>
+  <ellipse cx="300" cy="146" rx="132" ry="38" fill="#0F172A"/>
+  <ellipse cx="300" cy="140" rx="116" ry="28" fill="#475569"/>
+  <ellipse cx="300" cy="134" rx="28" ry="10" fill="#0F172A"/>
+  <path d="M168 148 L432 148 L422 308 C420 330 388 344 300 344 C212 344 180 330 178 308 Z" fill="url(#bodyMq18)"/>
+  <rect x="168" y="148" width="264" height="14" fill="#94A3B8"/>
+  <rect x="222" y="188" width="156" height="94" rx="14" fill="#0B245B" stroke="#38BDF8" stroke-width="2"/>
+  <rect x="250" y="202" width="100" height="32" rx="6" fill="#020617"/>
+  <text x="300" y="224" text-anchor="middle" fill="#38BDF8" font-family="Consolas, monospace" font-size="18" font-weight="800">MQ-18</text>
+  <circle cx="256" cy="258" r="9" fill="#0B5ED7"/>
+  <circle cx="300" cy="258" r="12" fill="#16A34A"/>
+  <circle cx="344" cy="258" r="9" fill="#F59E0B"/>
+  <text x="300" y="318" text-anchor="middle" fill="#E2E8F0" font-family="Segoe UI, sans-serif" font-size="12" font-weight="800" letter-spacing="1.4">MINH QUANG • 1,8 LÍT</text>
+  <rect x="412" y="68" width="142" height="30" rx="15" fill="#0B5ED7"/>
+  <text x="483" y="87" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700">Bảo hành 12 tháng</text>
+  <text x="300" y="382" text-anchor="middle" fill="#0F172A" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">Nồi cơm điện tử 1,8 lít MQ-18 • EAN 8936205000014</text>
+</svg>

@@ -35,19 +35,60 @@ public sealed class AdminController : ControllerBase
     private readonly PinHashService _pinHashService;
     private readonly PrivacyService _privacyService;
     private readonly AuditService _auditService;
+    private readonly IHostEnvironment _environment;
 
     public AdminController(
         VeriTagDbContext db,
         CodeGeneratorService codeGenerator,
         PinHashService pinHashService,
         PrivacyService privacyService,
-        AuditService auditService)
+        AuditService auditService,
+        IHostEnvironment environment)
     {
         _db = db;
         _codeGenerator = codeGenerator;
         _pinHashService = pinHashService;
         _privacyService = privacyService;
         _auditService = auditService;
+        _environment = environment;
+    }
+
+    [HttpGet("demo-print-sheet")]
+    public async Task<IActionResult> GetDemoPrintSheetAsync(CancellationToken cancellationToken)
+    {
+        var demoLotCodes = new[] { "SL2610-01", "TS2610-02", "MQ2610-01", "MQ2611-02" };
+        var tags = await _db.TemXacThucs
+            .AsNoTracking()
+            .Include(t => t.LoSanPham).ThenInclude(l => l.SanPham)
+            .Include(t => t.LoSanPham).ThenInclude(l => l.DoanhNghiep)
+            .Include(t => t.DongGoi)
+            .Include(t => t.DonViHienTai)
+            .Where(t => demoLotCodes.Contains(t.LoSanPham.SoLo))
+            .OrderBy(t => t.LoId)
+            .ThenBy(t => t.SoSeriTrongLo)
+            .ToListAsync(cancellationToken);
+
+        var isDev = _environment.IsDevelopment();
+        var result = tags.Select(t => new
+        {
+            t.MaTem,
+            t.SoSeriTrongLo,
+            soLo = t.LoSanPham.SoLo,
+            tenSanPham = t.LoSanPham.SanPham.TenSanPham,
+            tenDoanhNghiep = t.LoSanPham.DoanhNghiep.TenDonVi,
+            ngaySanXuat = t.LoSanPham.NgaySanXuat,
+            hanSuDung = t.LoSanPham.HanSuDung,
+            maVachEan13 = t.LoSanPham.SanPham.MaVachEan13,
+            t.TrangThai,
+            t.SoLuotQuet,
+            maDongGoi = t.DongGoi?.MaDongGoi,
+            donViHienTai = t.DonViHienTai?.TenDonVi,
+            t.GhiChuDemo,
+            // Chỉ tính PIN bộ demo trong môi trường Development cho Admin in thử; KHÔNG bao giờ lưu bản rõ PIN trong DB
+            pin6So = isDev ? DemoDataSeeder.ComputeDeterministicDemoPin(t.LoSanPham.SoLo, t.SoSeriTrongLo) : null
+        }).ToList();
+
+        return Ok(result);
     }
 
     [HttpGet("dashboard")]

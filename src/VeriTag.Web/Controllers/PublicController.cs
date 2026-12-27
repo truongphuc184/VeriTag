@@ -588,10 +588,12 @@ public sealed class PublicController : ControllerBase
     }
 
     [HttpGet("demo-stories")]
-    public async Task<ActionResult<IReadOnlyList<DemoStoryDto>>> GetDemoStoriesAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<DemoStoryDto>>> GetDemoStoriesAsync(
+        [FromQuery] bool includeAll = false,
+        CancellationToken cancellationToken = default)
     {
-        // KHÔNG bao giờ trả mã PIN thật — chỉ trả metadata phục vụ trang in / giới thiệu demo
-        var stories = await _db.TemXacThucs
+        // KHÔNG bao giờ trả mã PIN thật — chỉ trả metadata phục vụ trang in / giới thiệu
+        var query = _db.TemXacThucs
             .AsNoTracking()
             .Include(t => t.LoSanPham)
                 .ThenInclude(l => l.SanPham)
@@ -599,8 +601,16 @@ public sealed class PublicController : ControllerBase
                 .ThenInclude(l => l.DoanhNghiep)
             .Include(t => t.DongGoi)
             .Include(t => t.DonViHienTai)
-            .Where(t => t.GhiChuDemo != null)
-            .OrderBy(t => t.MaTem)
+            .AsQueryable();
+
+        if (!includeAll)
+        {
+            query = query.Where(t => t.GhiChuDemo != null);
+        }
+
+        var stories = await query
+            .OrderBy(t => t.LoId)
+            .ThenBy(t => t.SoSeriTrongLo)
             .Select(t => new DemoStoryDto(
                 t.MaTem,
                 t.SoSeriTrongLo,
@@ -614,7 +624,7 @@ public sealed class PublicController : ControllerBase
                 t.SoLuotQuet,
                 t.DongGoi != null ? t.DongGoi.MaDongGoi : null,
                 t.DonViHienTai != null ? t.DonViHienTai.TenDonVi : null,
-                t.GhiChuDemo!))
+                t.GhiChuDemo))
             .ToListAsync(cancellationToken);
 
         return Ok(stories);

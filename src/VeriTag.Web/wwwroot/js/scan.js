@@ -148,7 +148,7 @@
         VeriTag.clear(heroCard);
         heroCard.appendChild(VeriTag.el("div", { class: "vt-status-box warn" }, [
             VeriTag.el("strong", { text: "Chưa có mã tem để xác thực." }),
-            VeriTag.el("p", { class: "vt-small vt-mt-1", text: "Vui lòng quét QR hoặc mở đường dẫn dạng /s/VTDEMO0001." })
+            VeriTag.el("p", { class: "vt-small vt-mt-1", text: "Vui lòng quét QR hoặc mở đường dẫn dạng /s/VT6P2Q7V5D." })
         ]));
         heroCard.appendChild(VeriTag.el("a", { href: "/quet-qr.html", class: "vt-btn vt-btn-primary vt-mt-2", text: "Mở công cụ Quét QR Online" }));
         return;

@@ -164,4 +164,4 @@ public sealed record DemoStoryDto(
     int SoLuotQuet,
     string? MaDongGoi,
     string? DonViHienTai,
-    string GhiChuDemo);
+    string? GhiChuDemo);

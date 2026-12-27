@@ -240,7 +240,7 @@
             buildDropdown("Giải pháp", [
                 { label: "Quét QR chống giả", sub: "Xác thực 2 lớp QR + PIN lớp cào", href: "/index.html#giai-phap-chong-gia" },
                 { label: "Truy xuất nguồn gốc", sub: "Nhật ký hành trình chuỗi cung ứng", href: "/index.html#truy-xuat-nguon-goc" },
-                { label: "Bảo hành điện tử 3 bước", sub: "Kích hoạt & theo dõi tiến độ sửa chữa", href: "/s/VTDEMO0003#bao-hanh" },
+                { label: "Bảo hành điện tử 3 bước", sub: "Kích hoạt & theo dõi tiến độ sửa chữa", href: "/s/VT2GK3DBKU#bao-hanh" },
                 { label: "Tích điểm & E-Voucher", sub: "Đổi quà bằng mã QR dùng 1 lần", href: "/customer.html" }
             ]),
             buildDropdown("Công cụ", [
@@ -300,7 +300,7 @@
                     el("div", {}, [
                         el("h4", { text: "Giải pháp" }),
                         el("p", {}, [el("a", { href: "/bang-gia.html", text: "Bảng giá gói dịch vụ" })]),
-                        el("p", {}, [el("a", { href: "/s/VTDEMO0001", text: "Thử quét tem VTDEMO0001" })])
+                        el("p", {}, [el("a", { href: "/s/VT6P2Q7V5D", text: "Thử quét tem VT6P2Q7V5D" })])
                     ]),
                     el("div", {}, [
                         el("h4", { text: "Công cụ miễn phí" }),

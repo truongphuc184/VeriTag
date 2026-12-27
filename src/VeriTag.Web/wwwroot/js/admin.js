@@ -354,7 +354,7 @@
         const lookupInput = VeriTag.el("input", {
             type: "text",
             class: "vt-input",
-            placeholder: "Nhập mã Tem (VTDEMO0002), Tờ (TO-NUOC-01A) hoặc Thùng (THUNG-SON-02)..."
+            placeholder: "Nhập mã Tem (VTKZD2GQJ9), Tờ (TO-SL2610-01-1) hoặc Thùng (THUNG-SL2610-01-3)..."
         });
         const lookupOut = VeriTag.el("div", { class: "vt-mt-2" });
 
@@ -458,7 +458,7 @@
         const bulkTextarea = VeriTag.el("textarea", {
             class: "vt-textarea vt-mono",
             rows: 5,
-            placeholder: "Dán từ 1 đến 1.000 mã tem (mỗi dòng 1 mã):\nVTDEMO0009\nVTDEMO0008"
+            placeholder: "Dán từ 1 đến 1.000 mã tem (mỗi dòng 1 mã):\nVTBEB9WGXG\nVTSZU7PN28"
         });
         const countLabel = VeriTag.el("span", { class: "vt-small vt-muted", text: "0 / 1.000 mã" });
         bulkTextarea.addEventListener("input", () => {

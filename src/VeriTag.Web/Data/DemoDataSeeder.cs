@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using VeriTag.Web.Entities;
@@ -8,12 +10,12 @@ namespace VeriTag.Web.Data;
 public sealed class DemoDataSeeder
 {
     public const string DevPassword = "VeriTagDemo@2026!";
+    private const string SafeBase32Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
     private readonly VeriTagDbContext _db;
     private readonly PasswordHasher _passwordHasher;
     private readonly PinHashService _pinHashService;
     private readonly PrivacyService _privacyService;
-    private readonly CodeGeneratorService _codeGenerator;
     private readonly IHostEnvironment _environment;
     private readonly ILogger<DemoDataSeeder> _logger;
 
@@ -22,7 +24,6 @@ public sealed class DemoDataSeeder
         PasswordHasher passwordHasher,
         PinHashService pinHashService,
         PrivacyService privacyService,
-        CodeGeneratorService codeGenerator,
         IHostEnvironment environment,
         ILogger<DemoDataSeeder> logger)
     {
@@ -30,511 +31,477 @@ public sealed class DemoDataSeeder
         _passwordHasher = passwordHasher;
         _pinHashService = pinHashService;
         _privacyService = privacyService;
-        _codeGenerator = codeGenerator;
         _environment = environment;
         _logger = logger;
     }
 
+    public static string ComputeDeterministicTagCode(string soLo, int soSeriTrongLo)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"VERITAG:CODE:V2:{soLo.Trim().ToUpperInvariant()}:{soSeriTrongLo}"));
+        var chars = new char[8];
+        for (var i = 0; i < 8; i++)
+        {
+            chars[i] = SafeBase32Alphabet[hash[i] % SafeBase32Alphabet.Length];
+        }
+        return "VT" + new string(chars);
+    }
+
+    public static string ComputeDeterministicDemoPin(string soLo, int soSeriTrongLo)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"VERITAG:PIN:V2:{soLo.Trim().ToUpperInvariant()}:{soSeriTrongLo}"));
+        var val = BinaryPrimitives.ReadUInt32BigEndian(hash.AsSpan(0, 4)) % 1_000_000u;
+        return val.ToString("D6");
+    }
+
+    public static string FormatPinGrouped(string pin6)
+    {
+        var s = (pin6 ?? string.Empty).Trim();
+        return s.Length == 6 ? $"{s[..3]} {s[3..]}" : s;
+    }
+
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        var alreadySeeded = await _db.TaiKhoans.AnyAsync(x => x.Email == "admin@veritag.local", cancellationToken);
+        var alreadySeeded = await _db.LoSanPhams.AnyAsync(x => x.SoLo == "SL2610-01", cancellationToken);
         if (alreadySeeded)
         {
-            await EnrichExistingDemoProductsAsync(cancellationToken);
-            _logger.LogInformation("DemoDataSeeder: dữ liệu demo đã tồn tại, đã đồng bộ đầy đủ thông số sản phẩm chi tiết.");
-            await WriteDemoGuideAsync(cancellationToken);
+            _logger.LogInformation("DemoDataSeeder: bộ dữ liệu chuẩn 100 tem (SL2610-01..MQ2611-02) đã tồn tại, bỏ qua chèn trùng.");
+            await WriteDemoGuideFromDbAsync(cancellationToken);
             return;
         }
 
         var now = DateTime.UtcNow;
         var passwordHash = _passwordHasher.HashPassword(DevPassword);
 
-        // 1. Tài khoản (1 Admin, 5 Đối tác đã duyệt, 1 Đối tác chờ duyệt, 2 Khách hàng)
-        var adminAcc = new TaiKhoan
+        // =========================================================================
+        // 1. TÀI KHOẢN (1 Admin, 7 Đối tác đã duyệt, 1 Đối tác chờ duyệt, 2 Khách hàng)
+        // =========================================================================
+        TaiKhoan MakeAccount(string email, string hoTen, string? sdt, string vaiTro, int daysAgo) => new()
         {
-            Email = "admin@veritag.local",
+            Email = email,
             MatKhauHash = passwordHash,
-            HoTen = "Nguyễn Quản Trị",
-            SoDienThoai = "0901000001",
-            VaiTro = "ADMIN",
+            HoTen = hoTen,
+            SoDienThoai = sdt,
+            VaiTro = vaiTro,
             DangHoatDong = true,
             BatMfa = false,
-            NgayTao = now.AddDays(-60),
-            NgayCapNhat = now.AddDays(-60)
+            NgayTao = now.AddDays(-daysAgo),
+            NgayCapNhat = now.AddDays(-daysAgo)
         };
 
-        var dnsx1Acc = new TaiKhoan
-        {
-            Email = "dnsx1@veritag.local",
-            MatKhauHash = passwordHash,
-            HoTen = "Phạm Văn Hùng",
-            SoDienThoai = "0902111222",
-            VaiTro = "DOI_TAC",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-55),
-            NgayCapNhat = now.AddDays(-55)
-        };
-
-        var dnsx2Acc = new TaiKhoan
-        {
-            Email = "dnsx2@veritag.local",
-            MatKhauHash = passwordHash,
-            HoTen = "Nguyễn Thị Lan Anh",
-            SoDienThoai = "0903222333",
-            VaiTro = "DOI_TAC",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-52),
-            NgayCapNhat = now.AddDays(-52)
-        };
-
-        var npp1Acc = new TaiKhoan
-        {
-            Email = "npp1@veritag.local",
-            MatKhauHash = passwordHash,
-            HoTen = "Đỗ Quốc Bảo",
-            SoDienThoai = "0904333444",
-            VaiTro = "DOI_TAC",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-48),
-            NgayCapNhat = now.AddDays(-48)
-        };
-
-        var dailyHnAcc = new TaiKhoan
-        {
-            Email = "daily.hn@veritag.local",
-            MatKhauHash = passwordHash,
-            HoTen = "Vũ Hoàng Nam",
-            SoDienThoai = "0905444555",
-            VaiTro = "DOI_TAC",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-45),
-            NgayCapNhat = now.AddDays(-45)
-        };
-
-        var dailyHcmAcc = new TaiKhoan
-        {
-            Email = "daily.hcm@veritag.local",
-            MatKhauHash = passwordHash,
-            HoTen = "Lê Ngọc Thảo",
-            SoDienThoai = "0906555666",
-            VaiTro = "DOI_TAC",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-44),
-            NgayCapNhat = now.AddDays(-44)
-        };
-
-        var pendingPartnerAcc = new TaiKhoan
-        {
-            Email = "doitac.choduyet@veritag.local",
-            MatKhauHash = passwordHash,
-            HoTen = "Trịnh Minh Phát",
-            SoDienThoai = "0907666777",
-            VaiTro = "DOI_TAC",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-2),
-            NgayCapNhat = now.AddDays(-2)
-        };
-
-        var khach1Acc = new TaiKhoan
-        {
-            Email = "khach1@veritag.local",
-            MatKhauHash = passwordHash,
-            HoTen = "Trần Minh Quân",
-            SoDienThoai = "0901234099",
-            VaiTro = "KHACH_HANG",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-30),
-            NgayCapNhat = now.AddDays(-30)
-        };
-
-        var khach2Acc = new TaiKhoan
-        {
-            Email = "khach2@veritag.local",
-            MatKhauHash = passwordHash,
-            HoTen = "Lê Thu Hà",
-            SoDienThoai = "0987654321",
-            VaiTro = "KHACH_HANG",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-18),
-            NgayCapNhat = now.AddDays(-18)
-        };
+        var adminAcc = MakeAccount("admin@veritag.local", "Nguyễn Quản Trị", "0901000001", "ADMIN", 60);
+        var sonLamAcc = MakeAccount("sonlam@veritag.local", "Hoàng Văn Lâm", "0912111222", "DOI_TAC", 55);
+        var minhQuangAcc = MakeAccount("minhquang@veritag.local", "Trần Minh Quang", "0913222333", "DOI_TAC", 54);
+        var phuongNamAcc = MakeAccount("phuongnam@veritag.local", "Lê Phương Nam", "0914333444", "DOI_TAC", 50);
+        var saoVietAcc = MakeAccount("saoviet@veritag.local", "Đỗ Quốc Việt", "0915444555", "DOI_TAC", 49);
+        var tamAnAcc = MakeAccount("taman@veritag.local", "Nguyễn Thị Tâm An", "0916555666", "DOI_TAC", 45);
+        var canThoAcc = MakeAccount("cantho@veritag.local", "Võ Minh Tây", "0917666777", "DOI_TAC", 44);
+        var hoangLongAcc = MakeAccount("hoanglong@veritag.local", "Phạm Hoàng Long", "0918777888", "DOI_TAC", 43);
+        var doiTacMoiAcc = MakeAccount("doitacmoi@veritag.local", "Bùi An Bình", "0919888999", "DOI_TAC", 2);
+        var khach1Acc = MakeAccount("khach1@veritag.local", "Trần Minh Quân", "0901234099", "KHACH_HANG", 30);
+        var khach2Acc = MakeAccount("khach2@veritag.local", "Lê Thu Hà", "0987654321", "KHACH_HANG", 10);
 
         _db.TaiKhoans.AddRange(
-            adminAcc, dnsx1Acc, dnsx2Acc, npp1Acc, dailyHnAcc, dailyHcmAcc, pendingPartnerAcc, khach1Acc, khach2Acc);
+            adminAcc, sonLamAcc, minhQuangAcc, phuongNamAcc, saoVietAcc,
+            tamAnAcc, canThoAcc, hoangLongAcc, doiTacMoiAcc, khach1Acc, khach2Acc);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 2. Đối tác (5 đã duyệt + 1 chờ duyệt)
-        var dnsx1 = new DoiTac
+        // =========================================================================
+        // 2. ĐỐI TÁC CHUỖI CUNG ỨNG (7 đã duyệt + 1 chờ duyệt)
+        // =========================================================================
+        var sonLam = new DoiTac
         {
-            TaiKhoanId = dnsx1Acc.Id,
-            TenDonVi = "Công ty CP Sơn & Nước Giải Khát Việt Xanh",
+            TaiKhoanId = sonLamAcc.Id,
+            TenDonVi = "Công ty CP Nông sản Sơn Lâm",
             LoaiDoiTac = "DOANH_NGHIEP_SX",
-            MaSoThue = "0108123456",
-            GoiDichVu = "DISTRIBUTION_QR",
+            MaSoThue = "5300112233",
+            GoiDichVu = "GROWTH_QR",
             DaDuyet = true,
             ChoPhepBanChinhHang = false,
             TinhThanh = "Hà Nội",
-            DiaChi = "Lô CN4, KCN Quang Minh, Mê Linh, Hà Nội",
-            SoDienThoaiLienHe = "02438123456",
-            HoSoPhapLy = "/docs/legal/vietxanh-gpkd.pdf",
+            DiaChi = "Xưởng Bắc Hà, Lào Cai • VPĐD: Số 42 Duy Tân, Cầu Giấy, Hà Nội",
+            SoDienThoaiLienHe = "02438112233",
+            HoSoPhapLy = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
             NgayTao = now.AddDays(-55),
             NgayDuyet = now.AddDays(-54)
         };
 
-        var dnsx2 = new DoiTac
+        var minhQuang = new DoiTac
         {
-            TaiKhoanId = dnsx2Acc.Id,
-            TenDonVi = "Công ty TNHH Nông Sản & Gia Dụng An Tâm",
+            TaiKhoanId = minhQuangAcc.Id,
+            TenDonVi = "Công ty TNHH Điện gia dụng Minh Quang",
             LoaiDoiTac = "DOANH_NGHIEP_SX",
-            MaSoThue = "0312654321",
-            GoiDichVu = "GROWTH_QR",
-            DaDuyet = true,
-            ChoPhepBanChinhHang = false,
-            TinhThanh = "TP. Hồ Chí Minh",
-            DiaChi = "Số 28 Đường số 7, KCN Tân Bình, TP. Hồ Chí Minh",
-            SoDienThoaiLienHe = "02838654321",
-            HoSoPhapLy = "/docs/legal/antam-gpkd.pdf",
-            NgayTao = now.AddDays(-52),
-            NgayDuyet = now.AddDays(-51)
-        };
-
-        var npp1 = new DoiTac
-        {
-            TaiKhoanId = npp1Acc.Id,
-            TenDonVi = "Công ty TNHH Phân Phối Tổng Hợp Bắc Nam",
-            LoaiDoiTac = "NHA_PHAN_PHOI",
-            MaSoThue = "0109222333",
+            MaSoThue = "0106778899",
             GoiDichVu = "DISTRIBUTION_QR",
             DaDuyet = true,
             ChoPhepBanChinhHang = false,
             TinhThanh = "Hà Nội",
-            DiaChi = "Kho trung tâm 15 Ngọc Hồi, Hoàng Mai, Hà Nội",
-            SoDienThoaiLienHe = "02439222333",
-            HoSoPhapLy = "/docs/legal/bacnam-npp.pdf",
-            NgayTao = now.AddDays(-48),
-            NgayDuyet = now.AddDays(-47)
+            DiaChi = "Lô CN6, KCN Thăng Long, Đông Anh, Hà Nội",
+            SoDienThoaiLienHe = "02438778899",
+            HoSoPhapLy = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
+            NgayTao = now.AddDays(-54),
+            NgayDuyet = now.AddDays(-53)
         };
 
-        var dailyHn = new DoiTac
+        var phuongNam = new DoiTac
         {
-            TaiKhoanId = dailyHnAcc.Id,
-            TenDonVi = "Cửa hàng Chính Hãng VeriMart Hà Nội",
+            TaiKhoanId = phuongNamAcc.Id,
+            TenDonVi = "Nhà phân phối Phương Nam",
+            LoaiDoiTac = "NHA_PHAN_PHOI",
+            MaSoThue = "0315223344",
+            GoiDichVu = "DISTRIBUTION_QR",
+            DaDuyet = true,
+            ChoPhepBanChinhHang = false,
+            TinhThanh = "TP. Hồ Chí Minh",
+            DiaChi = "Kho trung tâm Phương Nam, 188 Kinh Dương Vương, Bình Tân, TP. Hồ Chí Minh",
+            SoDienThoaiLienHe = "02838223344",
+            HoSoPhapLy = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
+            NgayTao = now.AddDays(-50),
+            NgayDuyet = now.AddDays(-49)
+        };
+
+        var saoViet = new DoiTac
+        {
+            TaiKhoanId = saoVietAcc.Id,
+            TenDonVi = "Nhà phân phối Sao Việt",
+            LoaiDoiTac = "NHA_PHAN_PHOI",
+            MaSoThue = "0108334455",
+            GoiDichVu = "DISTRIBUTION_QR",
+            DaDuyet = true,
+            ChoPhepBanChinhHang = false,
+            TinhThanh = "Hà Nội",
+            DiaChi = "Kho tổng Sao Việt, Số 25 Ngọc Hồi, Hoàng Mai, Hà Nội",
+            SoDienThoaiLienHe = "02439334455",
+            HoSoPhapLy = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
+            NgayTao = now.AddDays(-49),
+            NgayDuyet = now.AddDays(-48)
+        };
+
+        var tamAn = new DoiTac
+        {
+            TaiKhoanId = tamAnAcc.Id,
+            TenDonVi = "Đại lý Tâm An",
             LoaiDoiTac = "DAI_LY_BAN_LE",
-            MaSoThue = "0109444555",
+            MaSoThue = "0109445566",
             GoiDichVu = "BRAND_QR",
             DaDuyet = true,
             ChoPhepBanChinhHang = true,
             TinhThanh = "Hà Nội",
-            DiaChi = "Số 112 Phố Huế, Hai Bà Trưng, Hà Nội",
-            SoDienThoaiLienHe = "02439444555",
-            MoTaGiaoHang = "Giao hỏa tốc nội thành Hà Nội trong 2 giờ; miễn phí giao đơn từ 300.000đ; hỗ trợ quét tem VeriTag trước khi thanh toán.",
-            HoSoPhapLy = "/docs/legal/verimart-hn.pdf",
+            DiaChi = "Số 118 Phố Huế, Hai Bà Trưng, Hà Nội",
+            SoDienThoaiLienHe = "02439445566",
+            MoTaGiaoHang = "Giao nhanh nội thành Hà Nội trong 2 giờ, miễn phí từ 300.000đ; hỗ trợ quét tem VeriTag & kích hoạt bảo hành tại chỗ.",
+            HoSoPhapLy = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
             NgayTao = now.AddDays(-45),
             NgayDuyet = now.AddDays(-44)
         };
 
-        var dailyHcm = new DoiTac
+        var canTho = new DoiTac
         {
-            TaiKhoanId = dailyHcmAcc.Id,
-            TenDonVi = "Đại lý Chính Hãng Sài Gòn Trust",
+            TaiKhoanId = canThoAcc.Id,
+            TenDonVi = "Đại lý Miền Tây (Cần Thơ)",
             LoaiDoiTac = "DAI_LY_BAN_LE",
-            MaSoThue = "0314666777",
+            MaSoThue = "1801556677",
             GoiDichVu = "BRAND_QR",
             DaDuyet = true,
             ChoPhepBanChinhHang = true,
-            TinhThanh = "TP. Hồ Chí Minh",
-            DiaChi = "Số 245 Nguyễn Thị Minh Khai, Quận 1, TP. Hồ Chí Minh",
-            SoDienThoaiLienHe = "02839666777",
-            MoTaGiaoHang = "Giao trong ngày toàn TP.HCM (phí 20.000đ, miễn phí từ 500.000đ); hỗ trợ kích hoạt bảo hành điện tử ngay tại quầy.",
-            HoSoPhapLy = "/docs/legal/saigontrust-hcm.pdf",
+            TinhThanh = "Cần Thơ",
+            DiaChi = "Số 76 Đường 30 Tháng 4, Ninh Kiều, Cần Thơ",
+            SoDienThoaiLienHe = "02923556677",
+            MoTaGiaoHang = "Giao trong ngày khu vực TP. Cần Thơ và các tỉnh ĐBSCL trong 24–48 giờ; kiểm tra tem VeriTag trước khi thanh toán.",
+            HoSoPhapLy = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
             NgayTao = now.AddDays(-44),
             NgayDuyet = now.AddDays(-43)
         };
 
-        var pendingPartner = new DoiTac
+        var hoangLong = new DoiTac
         {
-            TaiKhoanId = pendingPartnerAcc.Id,
-            TenDonVi = "Cửa hàng Gia Dụng Minh Phát Đà Nẵng",
+            TaiKhoanId = hoangLongAcc.Id,
+            TenDonVi = "Đại lý Hoàng Long",
             LoaiDoiTac = "DAI_LY_BAN_LE",
-            MaSoThue = "0401888999",
+            MaSoThue = "0109667788",
+            GoiDichVu = "BRAND_QR",
+            DaDuyet = true,
+            ChoPhepBanChinhHang = true,
+            TinhThanh = "Hà Nội",
+            DiaChi = "Số 268 Nguyễn Trãi, Thanh Xuân, Hà Nội",
+            SoDienThoaiLienHe = "02439667788",
+            MoTaGiaoHang = "Giao và lắp đặt tận nhà tại Hà Nội trong ngày; hỗ trợ đổi mới 7 ngày và kích hoạt bảo hành điện tử Minh Quang.",
+            HoSoPhapLy = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
+            NgayTao = now.AddDays(-43),
+            NgayDuyet = now.AddDays(-42)
+        };
+
+        var doiTacMoi = new DoiTac
+        {
+            TaiKhoanId = doiTacMoiAcc.Id,
+            TenDonVi = "Cửa hàng Chính Hãng An Bình (Chờ duyệt)",
+            LoaiDoiTac = "DAI_LY_BAN_LE",
+            MaSoThue = "0401778800",
             GoiDichVu = "MINI_QR",
             DaDuyet = false,
             ChoPhepBanChinhHang = false,
             TinhThanh = "Đà Nẵng",
-            DiaChi = "Số 88 Nguyễn Văn Linh, Hải Châu, Đà Nẵng",
-            SoDienThoaiLienHe = "02363888999",
-            MoTaGiaoHang = "Giao khu vực Đà Nẵng trong 24 giờ.",
-            HoSoPhapLy = "/docs/legal/minhphat-dn-pending.pdf",
+            DiaChi = "Số 64 Lê Duẩn, Hải Châu, Đà Nẵng",
+            SoDienThoaiLienHe = "02363778800",
+            MoTaGiaoHang = "Giao hàng khu vực Đà Nẵng trong 24 giờ.",
+            HoSoPhapLy = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
             NgayTao = now.AddDays(-2)
         };
 
-        _db.DoiTacs.AddRange(dnsx1, dnsx2, npp1, dailyHn, dailyHcm, pendingPartner);
+        _db.DoiTacs.AddRange(sonLam, minhQuang, phuongNam, saoViet, tamAn, canTho, hoangLong, doiTacMoi);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 3. Sản phẩm (4 sản phẩm chuẩn kèm thông số chi tiết & ảnh nội bộ)
-        var spSon = new SanPham
-        {
-            DoanhNghiepId = dnsx1.Id,
-            MaVachEan13 = "8936012340011",
-            TenSanPham = "Sơn nội thất siêu bóng Việt Xanh 18L",
-            ThuongHieu = "Việt Xanh Paint",
-            XuatXu = "Việt Nam",
-            DonViTinh = "Thùng 18L",
-            GiaThamKhao = 1_850_000m,
-            SoThangBaoHanh = 0,
-            DiemThuong = 30,
-            MoTa = "Sơn nước nội thất cao cấp ít mùi, chống bám bẩn, đạt tiêu chuẩn QCVN 16:2023/BXD.",
-            NgayTao = now.AddDays(-40)
-        };
-        ApplyRichDemoProductSpecs(spSon);
-
-        var spNuoc = new SanPham
-        {
-            DoanhNghiepId = dnsx1.Id,
-            MaVachEan13 = "8936012340028",
-            TenSanPham = "Nước tinh khiết đóng chai Việt Xanh 500ml",
-            ThuongHieu = "Việt Xanh Aqua",
-            XuatXu = "Việt Nam",
-            DonViTinh = "Chai 500ml",
-            GiaThamKhao = 10_000m,
-            SoThangBaoHanh = 0,
-            DiemThuong = 10,
-            MoTa = "Nước tinh khiết đóng chai lọc RO 7 cấp, tiệt trùng UV & Ozone, phù hợp dán tem demo thực tế.",
-            NgayTao = now.AddDays(-40)
-        };
-        ApplyRichDemoProductSpecs(spNuoc);
-
+        // =========================================================================
+        // 3. 4 SẢN PHẨM CHI TIẾT (EAN-13 HỢP LỆ, ẢNH SVG NỘI BỘ, CHỨNG NHẬN)
+        // =========================================================================
         var spMatOng = new SanPham
         {
-            DoanhNghiepId = dnsx2.Id,
-            MaVachEan13 = "8936056780035",
-            TenSanPham = "Mật ong hoa rừng Tây Nguyên 500ml",
-            ThuongHieu = "An Tâm Farm",
-            XuatXu = "Đắk Lắk, Việt Nam",
-            DonViTinh = "Chai 500ml",
-            GiaThamKhao = 280_000m,
+            DoanhNghiepId = sonLam.Id,
+            MaVachEan13 = "8936102000018",
+            TenSanPham = "Mật ong hoa rừng Bắc Hà, chai 500 ml",
+            ThuongHieu = "Nông sản Sơn Lâm",
+            XuatXu = "Bắc Hà, Lào Cai, Việt Nam",
+            DonViTinh = "Chai 500 ml",
+            GiaThamKhao = 285_000m,
             SoThangBaoHanh = 0,
-            DiemThuong = 20,
-            MoTa = "Mật ong hoa rừng nguyên chất khai thác tự nhiên, kiểm định VSATTP từng lô.",
-            NgayTao = now.AddDays(-38)
+            DiemThuong = 15,
+            AnhUrl = "/images/products/mat-ong-bac-ha.svg",
+            ChungNhanUrl = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
+            MoTa = "Mật ong hoa rừng nguyên chất khai thác tự nhiên tại cao nguyên Bắc Hà, kiểm định độ ẩm và chỉ tiêu ATTP theo từng lô.",
+            DanhMuc = "Thực phẩm & Đặc sản",
+            QuyCach = "Chai thủy tinh thực phẩm 500 ml (≈ 680 g) · Thùng 6 chai",
+            ThanhPhan = "100% mật ong hoa rừng tự nhiên vùng cao Bắc Hà (hoa bạc hà, hoa xuyến chi, hoa rừng nhiệt đới). Không pha đường, không chất bảo quản, thủy phần < 20%.",
+            HuongDanSuDung = "Pha 1–2 muỗng cà phê mật ong với 150 ml nước ấm (40–50°C), có thể kết hợp chanh hoặc gừng uống buổi sáng. Không dùng nước sôi > 70°C; không dùng cho trẻ dưới 1 tuổi.",
+            BaoQuan = "Đậy kín nắp sau khi dùng, để nơi khô thoáng ở nhiệt độ phòng (20–30°C), tránh nắng trực tiếp; không cần cất tủ lạnh.",
+            TieuChuanApDung = "TCVN 12605:2019 · ISO 22000:2018 · OCOP 4 sao Lào Cai",
+            SoCongBo = "01/SONLAM-BH/2026",
+            NhanBietThatGia =
+                "Màng co niêm phong cổ chai thủy tinh in chữ Nông sản Sơn Lâm còn nguyên vẹn.\n" +
+                "Nhãn chai in sắc nét, số lô SL2610-01 và NSX/HSD trùng khớp thông tin trả về trên VeriTag.\n" +
+                "Mật có màu vàng hổ phách sánh mịn, mùi thơm hoa rừng dịu nhẹ, không tách lớp nước.\n" +
+                "Tem chống giả VeriTag có lớp phủ cào PIN 6 số, quét lần đầu hiển thị trạng thái chính hãng.",
+            NgayTao = now.AddDays(-40)
         };
-        ApplyRichDemoProductSpecs(spMatOng);
+
+        var spTra = new SanPham
+        {
+            DoanhNghiepId = sonLam.Id,
+            MaVachEan13 = "8936102000025",
+            TenSanPham = "Trà shan tuyết cổ thụ, hộp 200 g",
+            ThuongHieu = "Nông sản Sơn Lâm",
+            XuatXu = "Bắc Hà, Lào Cai, Việt Nam",
+            DonViTinh = "Hộp 200 g",
+            GiaThamKhao = 320_000m,
+            SoThangBaoHanh = 0,
+            DiemThuong = 15,
+            AnhUrl = "/images/products/tra-shan-tuyet.svg",
+            ChungNhanUrl = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
+            MoTa = "Búp trà shan tuyết 1 tôm 2 lá thu hái từ cây chè cổ thụ trên độ cao > 1.400 m, sao thủ công giữ nguyên lớp tuyết trắng tự nhiên.",
+            DanhMuc = "Đồ uống & Trà",
+            QuyCach = "Hộp thiếc nắp kín 200 g (2 túi hút chân không × 100 g) · Tờ 10 hộp",
+            ThanhPhan = "100% búp non trà shan tuyết cổ thụ hữu cơ tự nhiên. Không hương liệu tổng hợp, không phẩm màu, không chất bảo quản.",
+            HuongDanSuDung = "Cho 5–8 g trà vào ấm sứ/đất nung, tráng nhanh bằng nước nóng 85–90°C rồi hãm 150 ml nước trong 30–45 giây. Có thể pha 5–7 nước liên tiếp.",
+            BaoQuan = "Kéo khóa zip hoặc đóng kín nắp hộp thiếc ngay sau khi lấy trà, bảo quản nơi khô ráo, tránh ẩm và tránh gần thực phẩm có mùi mạnh.",
+            TieuChuanApDung = "ISO 22000:2018 · VietGAP Hữu cơ · TCVN 9740:2013",
+            SoCongBo = "02/SONLAM-TS/2026",
+            NhanBietThatGia =
+                "Hộp thiếc phủ sơn nhám chống xước, dán tem niêm phong nắp hộp cùng tem QR VeriTag độc bản.\n" +
+                "Cánh trà khô xoăn chắc, phủ lớp lông tuyết trắng mịn tự nhiên, không vụn nát.\n" +
+                "Nước trà pha có màu vàng mật ong trong sáng, hương cốm núi rừng và hậu ngọt sâu.\n" +
+                "Mã vạch EAN-13 8936102000025 và số lô TS2610-02 in chìm dưới đáy hộp.",
+            NgayTao = now.AddDays(-40)
+        };
 
         var spNoiCom = new SanPham
         {
-            DoanhNghiepId = dnsx2.Id,
-            MaVachEan13 = "8936056780042",
-            TenSanPham = "Nồi cơm điện tử cao tần An Tâm 1,8L",
-            ThuongHieu = "An Tâm Home",
-            XuatXu = "Việt Nam",
+            DoanhNghiepId = minhQuang.Id,
+            MaVachEan13 = "8936205000014",
+            TenSanPham = "Nồi cơm điện tử 1,8 lít MQ-18",
+            ThuongHieu = "Điện gia dụng Minh Quang",
+            XuatXu = "Hà Nội, Việt Nam",
             DonViTinh = "Chiếc",
             GiaThamKhao = 2_490_000m,
             SoThangBaoHanh = 12,
-            DiemThuong = 50,
-            MoTa = "Nồi cơm điện tử cao tần lòng niêu chống dính 5 lớp, bảo hành điện tử chính hãng 12 tháng qua VeriTag.",
+            DiemThuong = 30,
+            AnhUrl = "/images/products/noi-com-mq18.svg",
+            ChungNhanUrl = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
+            MoTa = "Nồi cơm điện tử cao tần 1,8 lít cho gia đình 4–6 người, lòng niêu chống dính 5 lớp, bảo hành điện tử chính hãng 12 tháng qua VeriTag.",
+            DanhMuc = "Điện gia dụng",
+            QuyCach = "Dung tích 1,8 lít · Công suất 1.200W · Điện áp 220V~/50Hz · Trọng lượng 4,6 kg",
+            ThanhPhan = "Công nghệ gia nhiệt cao tần 3D, lòng nồi hợp kim nhôm dày 3,2 mm phủ chống dính gốm 5 lớp không PFOA, van thoát hơi tháo rời, bảng điều khiển LED tiếng Việt 10 chế độ nấu.",
+            HuongDanSuDung = "Vo gạo ở tô riêng, lau khô mặt ngoài đáy lòng nồi trước khi đặt vào thân nồi. Chọn chế độ nấu và nhấn Bắt đầu. Vệ sinh van hơi và gioăng nắp định kỳ mỗi tuần.",
+            BaoQuan = "Đặt nồi trên mặt phẳng khô ráo, cách tường tối thiểu 15 cm khi nấu. Không nhúng thân máy vào nước; không dùng vật sắc nhọn cọ lòng nồi.",
+            TieuChuanApDung = "QCVN 4:2009/BKHCN (Dấu hợp quy CR) · TCVN 5699-2-15 · ISO 9001:2015",
+            SoCongBo = "CR-MQ-2026-01812",
+            NhanBietThatGia =
+                "Thân nồi dán dấu hợp quy CR và tem thông số điện áp khớp mã vạch 8936205000014 trên vỏ hộp.\n" +
+                "Lòng nồi dày cầm chắc tay, khắc laser thang mực nước sắc nét không bong tróc.\n" +
+                "Tem bảo hành điện tử VeriTag (lô MQ2610-01) dán bên hông thân nồi, hỗ trợ kích hoạt bảo hành 12 tháng.\n" +
+                "Phụ kiện chuẩn đi kèm: muỗng xới, cốc đong, xửng hấp inox và dây nguồn có chứng nhận kiểm định.",
             NgayTao = now.AddDays(-38)
         };
-        ApplyRichDemoProductSpecs(spNoiCom);
 
-        _db.SanPhams.AddRange(spSon, spNuoc, spMatOng, spNoiCom);
+        var spQuat = new SanPham
+        {
+            DoanhNghiepId = minhQuang.Id,
+            MaVachEan13 = "8936205000021",
+            TenSanPham = "Quạt đứng điều khiển từ xa MQ-F5",
+            ThuongHieu = "Điện gia dụng Minh Quang",
+            XuatXu = "Hà Nội, Việt Nam",
+            DonViTinh = "Chiếc",
+            GiaThamKhao = 1_590_000m,
+            SoThangBaoHanh = 24,
+            DiemThuong = 30,
+            AnhUrl = "/images/products/quat-dung-mqf5.svg",
+            ChungNhanUrl = "/images/certs/giay-chung-nhan-kiem-dinh.svg",
+            MoTa = "Quạt đứng 5 cánh động cơ bạc đạn vận hành êm ái, có điều khiển từ xa và chế độ gió tự nhiên, bảo hành điện tử chính hãng 24 tháng.",
+            DanhMuc = "Điện gia dụng",
+            QuyCach = "Sải cánh 40 cm (5 cánh) · Công suất 55W · 220V~/50Hz · Chiều cao 110–132 cm",
+            ThanhPhan = "Động cơ dây đồng nguyên chất 100% có cầu chì chống quá nhiệt, 5 cánh nhựa ABS cân bằng động, lồng quạt nan dày an toàn cho trẻ em, remote hồng ngoại phạm vi 8 m, hẹn giờ đến 8 tiếng.",
+            HuongDanSuDung = "Lắp chân đế chắc chắn trước khi cắm điện 220V. Điều chỉnh 3 tốc độ gió, đảo chiều và hẹn giờ trực tiếp trên thân quạt hoặc bằng remote đi kèm.",
+            BaoQuan = "Đặt quạt nơi khô ráo, rút phích cắm trước khi tháo lồng và cánh quạt vệ sinh. Không để nước thấm vào hộp động cơ và bảng mạch điều khiển.",
+            TieuChuanApDung = "QCVN 4:2009/BKHCN (Dấu hợp quy CR) · TCVN 7826:2015 (Nhãn năng lượng 5 sao) · ISO 9001:2015",
+            SoCongBo = "CR-MQ-2026-05224",
+            NhanBietThatGia =
+                "Động cơ và thân quạt in nổi thương hiệu Minh Quang MQ-F5, có nhãn năng lượng 5 sao và dấu CR.\n" +
+                "Quạt chạy êm, không rung lắc hay phát tiếng ù ở tốc độ cao, chân đế đúc nặng chắc chắn.\n" +
+                "Tem chống giả & bảo hành điện tử VeriTag (lô MQ2611-02) dán sau bầu quạt, kích hoạt bảo hành 24 tháng.\n" +
+                "Đi kèm remote chính hãng Minh Quang có in mã model MQ-F5 sắc nét.",
+            NgayTao = now.AddDays(-35)
+        };
+
+        _db.SanPhams.AddRange(spMatOng, spTra, spNoiCom, spQuat);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 4. 4 Lô sản phẩm (tổng 65 tem >= 60 tem)
-        var loNuoc = new LoSanPham
+        // =========================================================================
+        // 4. 4 LÔ HÀNG (Tổng đúng 100 tem: 30 + 20 + 30 + 20)
+        // =========================================================================
+        var lo1 = new LoSanPham
         {
-            SanPhamId = spNuoc.Id,
-            DoanhNghiepId = dnsx1.Id,
-            SoLo = "LO-NUOC-2026-01",
-            NgaySanXuat = new DateOnly(2026, 10, 1),
-            HanSuDung = new DateOnly(2027, 10, 1),
-            SoLuongTem = 20,
+            SanPhamId = spMatOng.Id,
+            DoanhNghiepId = sonLam.Id,
+            SoLo = "SL2610-01",
+            NgaySanXuat = new DateOnly(2026, 10, 21),
+            HanSuDung = new DateOnly(2028, 10, 21),
+            SoLuongTem = 30,
             TrangThai = "DA_KICH_HOAT",
-            GhiChu = "Lô nước tinh khiết 500ml phân phối khu vực Hà Nội.",
-            NgayTao = now.AddDays(-35),
-            NgayDuyet = now.AddDays(-34)
-        };
-
-        var loNoiCom = new LoSanPham
-        {
-            SanPhamId = spNoiCom.Id,
-            DoanhNghiepId = dnsx2.Id,
-            SoLo = "LO-NOICOM-2026-01",
-            NgaySanXuat = new DateOnly(2026, 9, 15),
-            HanSuDung = new DateOnly(2029, 9, 15),
-            SoLuongTem = 15,
-            TrangThai = "DA_KICH_HOAT",
-            GhiChu = "Lô nồi cơm điện tử 1,8L có bảo hành điện tử 12 tháng.",
-            NgayTao = now.AddDays(-32),
-            NgayDuyet = now.AddDays(-31)
-        };
-
-        var loSon = new LoSanPham
-        {
-            SanPhamId = spSon.Id,
-            DoanhNghiepId = dnsx1.Id,
-            SoLo = "LO-SON-2026-01",
-            NgaySanXuat = new DateOnly(2026, 8, 20),
-            HanSuDung = new DateOnly(2028, 8, 20),
-            SoLuongTem = 15,
-            TrangThai = "DA_KICH_HOAT",
-            GhiChu = "Lô sơn nội thất 18L phân phối miền Bắc.",
+            GhiChu = "Lô Mật ong hoa rừng Bắc Hà 500 ml phân phối đa cấp (30 tem).",
             NgayTao = now.AddDays(-30),
             NgayDuyet = now.AddDays(-29)
         };
 
-        var loMatOng = new LoSanPham
+        var lo2 = new LoSanPham
         {
-            SanPhamId = spMatOng.Id,
-            DoanhNghiepId = dnsx2.Id,
-            SoLo = "LO-MATONG-2026-01",
-            NgaySanXuat = new DateOnly(2026, 7, 10),
-            HanSuDung = new DateOnly(2028, 7, 10),
-            SoLuongTem = 15,
-            TrangThai = "THU_HOI",
-            GhiChu = "Lô mật ong thu hồi khẩn cấp do phát hiện độ ẩm vượt ngưỡng bảo quản.",
+            SanPhamId = spTra.Id,
+            DoanhNghiepId = sonLam.Id,
+            SoLo = "TS2610-02",
+            NgaySanXuat = new DateOnly(2026, 10, 13),
+            HanSuDung = new DateOnly(2028, 4, 13),
+            SoLuongTem = 20,
+            TrangThai = "DA_KICH_HOAT",
+            GhiChu = "Lô Trà shan tuyết cổ thụ 200 g chia 2 Tờ × 10 tem (20 tem).",
             NgayTao = now.AddDays(-28),
             NgayDuyet = now.AddDays(-27)
         };
 
-        _db.LoSanPhams.AddRange(loNuoc, loNoiCom, loSon, loMatOng);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        // 5. Đóng gói đa cấp (THUNG -> TO)
-        var thungNuoc01 = new DonViDongGoi
+        var lo3 = new LoSanPham
         {
-            LoId = loNuoc.Id,
-            MaDongGoi = "THUNG-NUOC-01",
-            LoaiDongGoi = "THUNG",
-            DonViHienTaiId = npp1.Id,
+            SanPhamId = spNoiCom.Id,
+            DoanhNghiepId = minhQuang.Id,
+            SoLo = "MQ2610-01",
+            NgaySanXuat = new DateOnly(2026, 10, 28),
+            HanSuDung = new DateOnly(2029, 10, 28),
+            SoLuongTem = 30,
+            TrangThai = "DA_KICH_HOAT",
+            GhiChu = "Lô Nồi cơm điện tử 1,8 lít MQ-18 bảo hành điện tử 12 tháng (30 tem).",
+            NgayTao = now.AddDays(-26),
+            NgayDuyet = now.AddDays(-25)
+        };
+
+        var lo4 = new LoSanPham
+        {
+            SanPhamId = spQuat.Id,
+            DoanhNghiepId = minhQuang.Id,
+            SoLo = "MQ2611-02",
+            NgaySanXuat = new DateOnly(2026, 11, 22),
+            HanSuDung = new DateOnly(2030, 11, 22),
             SoLuongTem = 20,
-            GhiChu = "Thùng nước tinh khiết gồm 2 tờ tem (Tờ 1 giao đại lý HN, Tờ 2 tồn kho NPP).",
-            NgayTao = now.AddDays(-33)
-        };
-        var thungNoiCom01 = new DonViDongGoi
-        {
-            LoId = loNoiCom.Id,
-            MaDongGoi = "THUNG-NOICOM-01",
-            LoaiDongGoi = "THUNG",
-            DonViHienTaiId = dailyHn.Id,
-            SoLuongTem = 8,
-            GhiChu = "Thùng nồi cơm đã giao đến VeriMart Hà Nội.",
-            NgayTao = now.AddDays(-30)
-        };
-        var thungNoiCom02 = new DonViDongGoi
-        {
-            LoId = loNoiCom.Id,
-            MaDongGoi = "THUNG-NOICOM-02",
-            LoaiDongGoi = "THUNG",
-            DonViHienTaiId = npp1.Id,
-            SoLuongTem = 7,
-            GhiChu = "Thùng nồi cơm đang vận chuyển chờ Đại lý Sài Gòn Trust xác nhận.",
-            NgayTao = now.AddDays(-30)
-        };
-        var thungSon01 = new DonViDongGoi
-        {
-            LoId = loSon.Id,
-            MaDongGoi = "THUNG-SON-01",
-            LoaiDongGoi = "THUNG",
-            DonViHienTaiId = npp1.Id,
-            SoLuongTem = 8,
-            GhiChu = "Thùng sơn đại lý trả lại kho Nhà phân phối.",
-            NgayTao = now.AddDays(-28)
-        };
-        var thungSon02 = new DonViDongGoi
-        {
-            LoId = loSon.Id,
-            MaDongGoi = "THUNG-SON-02",
-            LoaiDongGoi = "THUNG",
-            DonViHienTaiId = dailyHn.Id,
-            SoLuongTem = 7,
-            GhiChu = "Thùng sơn có ghi nhận sai lệch số lượng lúc bàn giao.",
-            NgayTao = now.AddDays(-28)
-        };
-        var thungMatOng01 = new DonViDongGoi
-        {
-            LoId = loMatOng.Id,
-            MaDongGoi = "THUNG-MATONG-01",
-            LoaiDongGoi = "THUNG",
-            DonViHienTaiId = npp1.Id,
-            SoLuongTem = 15,
-            GhiChu = "Thùng mật ong thuộc lô bị thu hồi khẩn cấp.",
-            NgayTao = now.AddDays(-26)
+            TrangThai = "DA_KICH_HOAT",
+            GhiChu = "Lô Quạt đứng điều khiển từ xa MQ-F5 bảo hành điện tử 24 tháng (20 tem).",
+            NgayTao = now.AddDays(-20),
+            NgayDuyet = now.AddDays(-19)
         };
 
-        _db.DonViDongGois.AddRange(thungNuoc01, thungNoiCom01, thungNoiCom02, thungSon01, thungSon02, thungMatOng01);
+        _db.LoSanPhams.AddRange(lo1, lo2, lo3, lo4);
         await _db.SaveChangesAsync(cancellationToken);
 
-        var toNuoc01A = new DonViDongGoi
-        {
-            LoId = loNuoc.Id,
-            MaDongGoi = "TO-NUOC-01A",
-            LoaiDongGoi = "TO",
-            ChaId = thungNuoc01.Id,
-            DonViHienTaiId = dailyHn.Id,
-            SoLuongTem = 10,
-            GhiChu = "Tờ 1 — đã phân phối tới Cửa hàng VeriMart Hà Nội.",
-            NgayTao = now.AddDays(-33)
-        };
-        var toNuoc01B = new DonViDongGoi
-        {
-            LoId = loNuoc.Id,
-            MaDongGoi = "TO-NUOC-01B",
-            LoaiDongGoi = "TO",
-            ChaId = thungNuoc01.Id,
-            DonViHienTaiId = npp1.Id,
-            SoLuongTem = 10,
-            GhiChu = "Tờ 2 — còn tồn ở kho Nhà phân phối Bắc Nam.",
-            NgayTao = now.AddDays(-33)
-        };
-        var toNoiCom01A = new DonViDongGoi
-        {
-            LoId = loNoiCom.Id,
-            MaDongGoi = "TO-NOICOM-01A",
-            LoaiDongGoi = "TO",
-            ChaId = thungNoiCom01.Id,
-            DonViHienTaiId = dailyHn.Id,
-            SoLuongTem = 8,
-            GhiChu = "Tờ tem Nồi cơm điện tử tại VeriMart Hà Nội.",
-            NgayTao = now.AddDays(-30)
-        };
-        var toMatOng01A = new DonViDongGoi
-        {
-            LoId = loMatOng.Id,
-            MaDongGoi = "TO-MATONG-01A",
-            LoaiDongGoi = "TO",
-            ChaId = thungMatOng01.Id,
-            DonViHienTaiId = npp1.Id,
-            SoLuongTem = 15,
-            GhiChu = "Tờ tem mật ong thuộc lô thu hồi khẩn cấp.",
-            NgayTao = now.AddDays(-26)
-        };
+        // =========================================================================
+        // 5. ĐÓNG GÓI ĐA CẤP (THÙNG / TỜ)
+        // =========================================================================
+        // Lô 1 (SL2610-01): 3 Thùng
+        var thungSl1 = new DonViDongGoi { LoId = lo1.Id, MaDongGoi = "THUNG-SL2610-01-1", LoaiDongGoi = "THUNG", DonViHienTaiId = tamAn.Id, SoLuongTem = 6, GhiChu = "Thùng 1 giao qua 4 cấp về Đại lý Tâm An (#1..#6).", NgayTao = now.AddDays(-28) };
+        var thungSlRet = new DonViDongGoi { LoId = lo1.Id, MaDongGoi = "THUNG-SL2610-01-2", LoaiDongGoi = "THUNG", DonViHienTaiId = phuongNam.Id, SoLuongTem = 6, GhiChu = "Thùng 2 bị trả lại Nhà phân phối Phương Nam (#7..#12).", NgayTao = now.AddDays(-28) };
+        var thungSlCt = new DonViDongGoi { LoId = lo1.Id, MaDongGoi = "THUNG-SL2610-01-3", LoaiDongGoi = "THUNG", DonViHienTaiId = canTho.Id, SoLuongTem = 10, GhiChu = "Thùng 3 giao Đại lý Miền Tây Cần Thơ có báo sai lệch (#13..#22).", NgayTao = now.AddDays(-28) };
+        var thungSlKho = new DonViDongGoi { LoId = lo1.Id, MaDongGoi = "THUNG-SL2610-01-4", LoaiDongGoi = "THUNG", DonViHienTaiId = phuongNam.Id, SoLuongTem = 8, GhiChu = "Thùng 4 tồn kho Nhà phân phối Phương Nam (#23..#30).", NgayTao = now.AddDays(-28) };
 
-        _db.DonViDongGois.AddRange(toNuoc01A, toNuoc01B, toNoiCom01A, toMatOng01A);
+        // Lô 3 (MQ2610-01): 3 Thùng
+        var thungMq1 = new DonViDongGoi { LoId = lo3.Id, MaDongGoi = "THUNG-MQ2610-01-1", LoaiDongGoi = "THUNG", DonViHienTaiId = tamAn.Id, SoLuongTem = 5, GhiChu = "Thùng 1 tại Đại lý Tâm An (#1..#5).", NgayTao = now.AddDays(-24) };
+        var thungMqWait = new DonViDongGoi { LoId = lo3.Id, MaDongGoi = "THUNG-MQ2610-01-2", LoaiDongGoi = "THUNG", DonViHienTaiId = minhQuang.Id, SoLuongTem = 10, GhiChu = "Thùng 2 đang chờ Nhà phân phối Sao Việt xác nhận (#6..#15).", NgayTao = now.AddDays(-24) };
+        var thungMqHl = new DonViDongGoi { LoId = lo3.Id, MaDongGoi = "THUNG-MQ2610-01-3", LoaiDongGoi = "THUNG", DonViHienTaiId = hoangLong.Id, SoLuongTem = 15, GhiChu = "Thùng 3 tại Đại lý Hoàng Long (#16..#30).", NgayTao = now.AddDays(-24) };
+
+        _db.DonViDongGois.AddRange(thungSl1, thungSlRet, thungSlCt, thungSlKho, thungMq1, thungMqWait, thungMqHl);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 6. Sinh 65 tem xác thực (gồm đúng 10 tem kịch bản + 55 tem Base32 an toàn ngẫu nhiên)
-        var usedTagCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Các Tờ (Lô 1 Tờ con, Lô 2 chia 2 Tờ x 10, Lô 3 Tờ con, Lô 4 chia 2 Tờ x 10)
+        var toSl1 = new DonViDongGoi { LoId = lo1.Id, MaDongGoi = "TO-SL2610-01-1", LoaiDongGoi = "TO", ChaId = thungSl1.Id, DonViHienTaiId = tamAn.Id, SoLuongTem = 6, GhiChu = "Tờ 1 của Thùng 1 (#1..#6).", NgayTao = now.AddDays(-28) };
+        var toSl2 = new DonViDongGoi { LoId = lo1.Id, MaDongGoi = "TO-SL2610-01-2", LoaiDongGoi = "TO", ChaId = thungSlRet.Id, DonViHienTaiId = phuongNam.Id, SoLuongTem = 6, GhiChu = "Tờ 2 thuộc Thùng trả lại (#7..#12).", NgayTao = now.AddDays(-28) };
+        var toSl3 = new DonViDongGoi { LoId = lo1.Id, MaDongGoi = "TO-SL2610-01-3", LoaiDongGoi = "TO", ChaId = thungSlCt.Id, DonViHienTaiId = canTho.Id, SoLuongTem = 10, GhiChu = "Tờ 3 tại Đại lý Cần Thơ (#13..#22).", NgayTao = now.AddDays(-28) };
+        var toSl4 = new DonViDongGoi { LoId = lo1.Id, MaDongGoi = "TO-SL2610-01-4", LoaiDongGoi = "TO", ChaId = thungSlKho.Id, DonViHienTaiId = phuongNam.Id, SoLuongTem = 8, GhiChu = "Tờ 4 tồn kho Phương Nam (#23..#30).", NgayTao = now.AddDays(-28) };
 
-        TemXacThuc BuildTag(
-            string maTem,
-            string plainPin,
-            int loId,
-            int? dongGoiId,
+        var toTs1 = new DonViDongGoi { LoId = lo2.Id, MaDongGoi = "TO-TS2610-02-1", LoaiDongGoi = "TO", DonViHienTaiId = tamAn.Id, SoLuongTem = 10, GhiChu = "Tờ 1 giao nhận theo Tờ tới Đại lý Tâm An (#1..#10).", NgayTao = now.AddDays(-26) };
+        var toTs2 = new DonViDongGoi { LoId = lo2.Id, MaDongGoi = "TO-TS2610-02-2", LoaiDongGoi = "TO", DonViHienTaiId = phuongNam.Id, SoLuongTem = 10, GhiChu = "Tờ 2 còn tồn ở kho Nhà phân phối Phương Nam (#11..#20).", NgayTao = now.AddDays(-26) };
+
+        var toMq1 = new DonViDongGoi { LoId = lo3.Id, MaDongGoi = "TO-MQ2610-01-1", LoaiDongGoi = "TO", ChaId = thungMq1.Id, DonViHienTaiId = tamAn.Id, SoLuongTem = 5, GhiChu = "Tờ 1 Nồi cơm tại Tâm An (#1..#5).", NgayTao = now.AddDays(-24) };
+        var toMq2 = new DonViDongGoi { LoId = lo3.Id, MaDongGoi = "TO-MQ2610-01-2", LoaiDongGoi = "TO", ChaId = thungMqWait.Id, DonViHienTaiId = minhQuang.Id, SoLuongTem = 10, GhiChu = "Tờ 2 thuộc Thùng chờ Sao Việt xác nhận (#6..#15).", NgayTao = now.AddDays(-24) };
+        var toMq3 = new DonViDongGoi { LoId = lo3.Id, MaDongGoi = "TO-MQ2610-01-3", LoaiDongGoi = "TO", ChaId = thungMqHl.Id, DonViHienTaiId = hoangLong.Id, SoLuongTem = 15, GhiChu = "Tờ 3 Nồi cơm tại Đại lý Hoàng Long (#16..#30).", NgayTao = now.AddDays(-24) };
+
+        var toQ1 = new DonViDongGoi { LoId = lo4.Id, MaDongGoi = "TO-MQ2611-02-1", LoaiDongGoi = "TO", DonViHienTaiId = hoangLong.Id, SoLuongTem = 10, GhiChu = "Tờ 1 Quạt MQ-F5 tại Đại lý Hoàng Long (#1..#10).", NgayTao = now.AddDays(-18) };
+        var toQ2 = new DonViDongGoi { LoId = lo4.Id, MaDongGoi = "TO-MQ2611-02-2", LoaiDongGoi = "TO", DonViHienTaiId = phuongNam.Id, SoLuongTem = 10, GhiChu = "Tờ 2 Quạt MQ-F5 tồn kho NPP Phương Nam (#11..#20).", NgayTao = now.AddDays(-18) };
+
+        _db.DonViDongGois.AddRange(toSl1, toSl2, toSl3, toSl4, toTs1, toTs2, toMq1, toMq2, toMq3, toQ1, toQ2);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        // =========================================================================
+        // 6. SINH ĐÚNG 100 TEM VT... (GỒM 20 TEM CÂU CHUYỆN RIÊNG)
+        // =========================================================================
+        var usedCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var tagMap = new Dictionary<(string SoLo, int Seri), TemXacThuc>();
+        var allTags = new List<TemXacThuc>(100);
+
+        TemXacThuc AddStamp(
+            LoSanPham lo,
             int seri,
-            string trangThai,
-            int? donViHienTaiId,
+            int dongGoiId,
+            int donViHienTaiId,
+            string trangThai = "BINH_THUONG",
             int soLuotQuet = 0,
             DateTime? lanQuetDau = null,
             int soLanPin = 0,
             DateTime? lanPinDau = null,
             string? ghiChuDemo = null)
         {
-            usedTagCodes.Add(maTem);
-            var (salt, hash) = _pinHashService.HashPin(plainPin);
-            return new TemXacThuc
+            var maTem = ComputeDeterministicTagCode(lo.SoLo, seri);
+            if (!usedCodes.Add(maTem))
+            {
+                throw new InvalidOperationException($"Trùng mã tem deterministic {maTem} cho {lo.SoLo} #{seri}");
+            }
+
+            var pin6 = ComputeDeterministicDemoPin(lo.SoLo, seri);
+            var (salt, hash) = _pinHashService.HashPin(pin6);
+
+            var tag = new TemXacThuc
             {
                 MaTem = maTem,
-                LoId = loId,
+                LoId = lo.Id,
                 DongGoiId = dongGoiId,
                 SoSeriTrongLo = seri,
                 CapDoTem = "Nâng cao (QR + Cào)",
@@ -547,485 +514,372 @@ public sealed class DemoDataSeeder
                 LanXacThucPinDauLuc = lanPinDau,
                 DonViHienTaiId = donViHienTaiId,
                 GhiChuDemo = ghiChuDemo,
-                NgayTao = now.AddDays(-25)
+                NgayTao = now.AddDays(-18)
             };
+
+            allTags.Add(tag);
+            tagMap[(lo.SoLo, seri)] = tag;
+            return tag;
         }
 
-        string NextUniqueRandomTag()
+        // --- Lô 1: SL2610-01 (30 tem) ---
+        for (var s = 1; s <= 30; s++)
         {
-            string code;
-            do
+            var pkgId = s <= 6 ? toSl1.Id : (s <= 12 ? toSl2.Id : (s <= 22 ? toSl3.Id : toSl4.Id));
+            var ownerId = s <= 6 ? tamAn.Id : (s <= 12 ? phuongNam.Id : (s <= 22 ? canTho.Id : phuongNam.Id));
+
+            switch (s)
             {
-                code = _codeGenerator.GenerateTagCode();
-            } while (!usedTagCodes.Add(code));
-            return code;
+                case 1:
+                    AddStamp(lo1, s, pkgId, tamAn.Id, "DA_BAN", 2, now.AddDays(-5), 1, now.AddDays(-5),
+                        "Đã bán tại Đại lý Tâm An, đã quét 2 lần qua đủ 4 cấp (Sơn Lâm → Phương Nam → Sao Việt → Tâm An).");
+                    break;
+                case 2:
+                    AddStamp(lo1, s, pkgId, tamAn.Id, "DA_BAN", 1, now.AddDays(-4), 1, now.AddDays(-4),
+                        "Đã bán tại Đại lý Tâm An, đã quét 1 lần hợp lệ.");
+                    break;
+                case 3:
+                    AddStamp(lo1, s, pkgId, tamAn.Id, "DA_BAN", 0, null, 0, null,
+                        "Đã bán tại Đại lý Tâm An, chưa ai quét (dùng thử quét lần đầu & dán chai demo).");
+                    break;
+                case 4:
+                    AddStamp(lo1, s, pkgId, tamAn.Id, "BINH_THUONG", 0, null, 0, null,
+                        "Quản trị viên đã tra cứu & xác minh nội bộ (ghi AUDIT_LOG, 0 lượt quét khách).");
+                    break;
+                case 7:
+                    AddStamp(lo1, s, pkgId, phuongNam.Id, "BINH_THUONG", 0, null, 0, null,
+                        "Thuộc Thùng bị trả lại Nhà phân phối Phương Nam (phiếu TRA_LAI).");
+                    break;
+                case 19:
+                    AddStamp(lo1, s, pkgId, canTho.Id, "DA_BAN", 1, now.AddDays(-3), 0, null,
+                        "Bán ở Đại lý Miền Tây (Cần Thơ), có lần giao hàng báo sai lệch (kèm cảnh báo gian lận).");
+                    break;
+                case 25:
+                    AddStamp(lo1, s, pkgId, phuongNam.Id, "BINH_THUONG", 0, null, 0, null,
+                        "Còn tồn ở kho Nhà phân phối Phương Nam.");
+                    break;
+                case 29:
+                    AddStamp(lo1, s, pkgId, phuongNam.Id, "BI_KHOA", 2, now.AddDays(-6), 0, null,
+                        "Tem đã bị Quản trị viên khóa (BI_KHOA kèm LENH_KHOA_MO_MA).");
+                    break;
+                case 30:
+                    AddStamp(lo1, s, pkgId, phuongNam.Id, "THU_HOI", 0, null, 0, null,
+                        "Tem mô phỏng trạng thái thu hồi (THU_HOI) để kiểm thử cảnh báo đỏ.");
+                    break;
+                default:
+                    AddStamp(lo1, s, pkgId, ownerId);
+                    break;
+            }
         }
 
-        // 10 tem câu chuyện riêng
-        var tem01 = BuildTag(
-            "VTDEMO0001", "123456", loNuoc.Id, toNuoc01A.Id, 1, "BINH_THUONG", dailyHn.Id,
-            soLuotQuet: 0, lanQuetDau: null, soLanPin: 0, lanPinDau: null,
-            ghiChuDemo: "Hàng thật chưa ai quét (dùng để dán chai nước thật demo lần đầu).");
-
-        var tem02 = BuildTag(
-            "VTDEMO0002", "234567", loNuoc.Id, toNuoc01A.Id, 2, "DA_BAN", dailyHn.Id,
-            soLuotQuet: 2, lanQuetDau: now.AddDays(-4), soLanPin: 1, lanPinDau: now.AddDays(-4),
-            ghiChuDemo: "Đã bán, quét 2 lần qua 4 cấp chuỗi cung ứng (trạng thái Nghi ngờ).");
-
-        var tem03 = BuildTag(
-            "VTDEMO0003", "345678", loNoiCom.Id, toNoiCom01A.Id, 1, "DA_BAN", dailyHn.Id,
-            soLuotQuet: 1, lanQuetDau: now.AddDays(-12), soLanPin: 1, lanPinDau: now.AddDays(-12),
-            ghiChuDemo: "Đã bán, bảo hành đã có người mua + yêu cầu bảo hành BH-0127 đang xử lý.");
-
-        var tem04 = BuildTag(
-            "VTDEMO0004", "456789", loNoiCom.Id, toNoiCom01A.Id, 2, "DA_BAN", dailyHn.Id,
-            soLuotQuet: 1, lanQuetDau: now.AddDays(-3), soLanPin: 0, lanPinDau: null,
-            ghiChuDemo: "Đã bán, bảo hành chưa có người mua (nhập mã bí mật để khách tự kích hoạt).");
-
-        var tem05 = BuildTag(
-            "VTDEMO0005", "567890", loSon.Id, thungSon01.Id, 1, "BINH_THUONG", npp1.Id,
-            ghiChuDemo: "Thùng bị trả lại nhà phân phối.");
-
-        var tem06 = BuildTag(
-            "VTDEMO0006", "678901", loSon.Id, thungSon02.Id, 2, "BINH_THUONG", dailyHn.Id,
-            ghiChuDemo: "Có lần giao hàng báo sai lệch (kèm cảnh báo gian lận).");
-
-        var tem07 = BuildTag(
-            "VTDEMO0007", "789012", loNoiCom.Id, thungNoiCom02.Id, 3, "BINH_THUONG", npp1.Id,
-            ghiChuDemo: "Thùng đang chờ đại lý xác nhận nhận hàng.");
-
-        var tem08 = BuildTag(
-            "VTDEMO0008", "890123", loNuoc.Id, toNuoc01B.Id, 11, "BINH_THUONG", npp1.Id,
-            ghiChuDemo: "Tờ 2, còn tồn ở kho nhà phân phối.");
-
-        var tem09 = BuildTag(
-            "VTDEMO0009", "901234", loSon.Id, thungSon02.Id, 3, "BI_KHOA", dailyHn.Id,
-            soLuotQuet: 3, lanQuetDau: now.AddDays(-6),
-            ghiChuDemo: "Tem đã bị Admin khóa (BI_KHOA).");
-
-        var tem10 = BuildTag(
-            "VTDEMO0010", "012345", loMatOng.Id, toMatOng01A.Id, 1, "THU_HOI", npp1.Id,
-            ghiChuDemo: "Tem thuộc lô bị thu hồi khẩn cấp (THU_HOI).");
-
-        var allTags = new List<TemXacThuc>
+        // --- Lô 2: TS2610-02 (20 tem, 2 Tờ × 10) ---
+        for (var s = 1; s <= 20; s++)
         {
-            tem01, tem02, tem03, tem04, tem05, tem06, tem07, tem08, tem09, tem10
-        };
+            var pkgId = s <= 10 ? toTs1.Id : toTs2.Id;
+            var ownerId = s <= 10 ? tamAn.Id : phuongNam.Id;
 
-        // Bổ sung 17 tem cho Lô Nước (seri 3..10 thuộc toNuoc01A, seri 12..20 thuộc toNuoc01B)
-        TemXacThuc? extraWaterScannedTag = null;
-        for (var s = 3; s <= 10; s++)
-        {
-            var t = BuildTag(NextUniqueRandomTag(), _codeGenerator.GeneratePin6(), loNuoc.Id, toNuoc01A.Id, s,
-                s == 3 ? "DA_BAN" : "BINH_THUONG", dailyHn.Id,
-                soLuotQuet: s == 3 ? 1 : 0, lanQuetDau: s == 3 ? now.AddDays(-10) : null);
-            if (s == 3) extraWaterScannedTag = t;
-            allTags.Add(t);
-        }
-        for (var s = 12; s <= 20; s++)
-        {
-            allTags.Add(BuildTag(NextUniqueRandomTag(), _codeGenerator.GeneratePin6(), loNuoc.Id, toNuoc01B.Id, s, "BINH_THUONG", npp1.Id));
+            switch (s)
+            {
+                case 1:
+                    AddStamp(lo2, s, pkgId, tamAn.Id, "DA_BAN", 2, now.AddDays(-4), 1, now.AddDays(-4),
+                        "Đã bán, đã quét 2 lần, giao nhận theo Tờ (Tờ 1 — TO-TS2610-02-1).");
+                    break;
+                case 2:
+                    AddStamp(lo2, s, pkgId, tamAn.Id, "DA_BAN", 0, null, 0, null,
+                        "Đã bán tại Đại lý Tâm An, chưa ai quét.");
+                    break;
+                case 11:
+                    AddStamp(lo2, s, pkgId, phuongNam.Id, "BINH_THUONG", 0, null, 0, null,
+                        "Thuộc Tờ 2 (TO-TS2610-02-2), còn tồn ở kho Nhà phân phối Phương Nam.");
+                    break;
+                default:
+                    AddStamp(lo2, s, pkgId, ownerId);
+                    break;
+            }
         }
 
-        // Bổ sung 12 tem cho Lô Nồi cơm (seri 4..9 thuộc toNoiCom01A, seri 10..15 thuộc thungNoiCom02)
-        for (var s = 4; s <= 9; s++)
+        // --- Lô 3: MQ2610-01 (30 tem) ---
+        for (var s = 1; s <= 30; s++)
         {
-            allTags.Add(BuildTag(NextUniqueRandomTag(), _codeGenerator.GeneratePin6(), loNoiCom.Id, toNoiCom01A.Id, s, "BINH_THUONG", dailyHn.Id));
-        }
-        for (var s = 10; s <= 15; s++)
-        {
-            allTags.Add(BuildTag(NextUniqueRandomTag(), _codeGenerator.GeneratePin6(), loNoiCom.Id, thungNoiCom02.Id, s, "BINH_THUONG", npp1.Id));
+            var pkgId = s <= 5 ? toMq1.Id : (s <= 15 ? toMq2.Id : toMq3.Id);
+            var ownerId = s <= 5 ? tamAn.Id : (s <= 15 ? minhQuang.Id : hoangLong.Id);
+
+            switch (s)
+            {
+                case 1:
+                    AddStamp(lo3, s, pkgId, tamAn.Id, "DA_BAN", 1, now.AddDays(-10), 1, now.AddDays(-10),
+                        "Đã bán, bảo hành 12 tháng đã có tên người mua (kích hoạt tại cửa hàng, 090****099) + phiếu BH-0127 đang xử lý.");
+                    break;
+                case 2:
+                    AddStamp(lo3, s, pkgId, tamAn.Id, "DA_BAN", 1, now.AddDays(-3), 0, null,
+                        "Đã bán, bảo hành chưa có người mua (nhập mã bí mật 6 số để khách tự kích hoạt).");
+                    break;
+                case 3:
+                    AddStamp(lo3, s, pkgId, tamAn.Id, "DA_BAN", 1, now.AddDays(-7), 1, now.AddDays(-7),
+                        "Đã bán, đã kích hoạt bảo hành điện tử 12 tháng.");
+                    break;
+                case 4:
+                    AddStamp(lo3, s, pkgId, tamAn.Id, "BINH_THUONG", 0, null, 0, null,
+                        "Quản trị viên đã tra cứu & xác minh nội bộ (ghi AUDIT_LOG, 0 lượt quét khách).");
+                    break;
+                case 6:
+                    AddStamp(lo3, s, pkgId, minhQuang.Id, "BINH_THUONG", 0, null, 0, null,
+                        "Thuộc Thùng đang chờ Nhà phân phối Sao Việt xác nhận (CHO_XAC_NHAN).");
+                    break;
+                case 16:
+                    AddStamp(lo3, s, pkgId, hoangLong.Id, "DA_BAN", 1, now.AddDays(-6), 1, now.AddDays(-6),
+                        "Đã bán tại Đại lý Hoàng Long, người mua đã tự kích hoạt bảo hành điện tử.");
+                    break;
+                default:
+                    AddStamp(lo3, s, pkgId, ownerId);
+                    break;
+            }
         }
 
-        // Bổ sung 12 tem cho Lô Sơn (seri 4..10 thuộc thungSon01, seri 11..15 thuộc thungSon02)
-        TemXacThuc? extraPaintScannedTag = null;
-        for (var s = 4; s <= 10; s++)
+        // --- Lô 4: MQ2611-02 (20 tem, 2 Tờ × 10) ---
+        for (var s = 1; s <= 20; s++)
         {
-            var t = BuildTag(NextUniqueRandomTag(), _codeGenerator.GeneratePin6(), loSon.Id, thungSon01.Id, s, "BINH_THUONG", npp1.Id);
-            allTags.Add(t);
-        }
-        for (var s = 11; s <= 15; s++)
-        {
-            var t = BuildTag(NextUniqueRandomTag(), _codeGenerator.GeneratePin6(), loSon.Id, thungSon02.Id, s,
-                s == 11 ? "DA_BAN" : "BINH_THUONG", dailyHn.Id,
-                soLuotQuet: s == 11 ? 1 : 0, lanQuetDau: s == 11 ? now.AddDays(-8) : null);
-            if (s == 11) extraPaintScannedTag = t;
-            allTags.Add(t);
-        }
+            var pkgId = s <= 10 ? toQ1.Id : toQ2.Id;
+            var ownerId = s <= 10 ? hoangLong.Id : phuongNam.Id;
 
-        // Bổ sung 14 tem cho Lô Mật ong (thu hồi)
-        for (var s = 2; s <= 15; s++)
-        {
-            allTags.Add(BuildTag(NextUniqueRandomTag(), _codeGenerator.GeneratePin6(), loMatOng.Id, toMatOng01A.Id, s, "THU_HOI", npp1.Id));
+            switch (s)
+            {
+                case 1:
+                    AddStamp(lo4, s, pkgId, hoangLong.Id, "DA_BAN", 1, now.AddDays(-5), 1, now.AddDays(-5),
+                        "Đã bán tại Đại lý Hoàng Long, đã kích hoạt bảo hành điện tử 24 tháng.");
+                    break;
+                case 11:
+                    AddStamp(lo4, s, pkgId, phuongNam.Id, "BINH_THUONG", 0, null, 0, null,
+                        "Thuộc Tờ 2 (TO-MQ2611-02-2), còn tồn ở kho Nhà phân phối Phương Nam.");
+                    break;
+                default:
+                    AddStamp(lo4, s, pkgId, ownerId);
+                    break;
+            }
         }
 
         _db.TemXacThucs.AddRange(allTags);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 7. Phiếu giao nhận & Chi tiết giao nhận (đủ trạng thái DA_NHAN, TRA_LAI, SAI_LECH, CHO_XAC_NHAN)
-        var phieuSxToNpp = new PhieuGiaoNhan
-        {
-            MaPhieu = "PGN-2026-0001",
-            BenGiaoId = dnsx1.Id,
-            BenNhanId = npp1.Id,
-            TrangThai = "DA_NHAN",
-            GhiChu = "Xuất kho thùng nước tinh khiết THUNG-NUOC-01 sang NPP Bắc Nam.",
-            NgayTao = now.AddDays(-20),
-            NgayXacNhan = now.AddDays(-19)
-        };
-        var phieuNppToDailyHn = new PhieuGiaoNhan
-        {
-            MaPhieu = "PGN-2026-0002",
-            BenGiaoId = npp1.Id,
-            BenNhanId = dailyHn.Id,
-            TrangThai = "DA_NHAN",
-            GhiChu = "Phân phối Tờ 1 (TO-NUOC-01A) cho Cửa hàng VeriMart Hà Nội.",
-            NgayTao = now.AddDays(-16),
-            NgayXacNhan = now.AddDays(-15)
-        };
-        var phieuTraLai = new PhieuGiaoNhan
-        {
-            MaPhieu = "PGN-2026-0003",
-            BenGiaoId = dailyHn.Id,
-            BenNhanId = npp1.Id,
-            TrangThai = "TRA_LAI",
-            GhiChu = "Đại lý hoàn trả thùng sơn THUNG-SON-01 do móp vỏ thùng bên ngoài.",
-            NgayTao = now.AddDays(-9),
-            NgayXacNhan = now.AddDays(-8)
-        };
-        var phieuSaiLech = new PhieuGiaoNhan
-        {
-            MaPhieu = "PGN-2026-0004",
-            BenGiaoId = npp1.Id,
-            BenNhanId = dailyHn.Id,
-            TrangThai = "SAI_LECH",
-            GhiChu = "Báo sai lệch khi bàn giao THUNG-SON-02: thiếu 1 thùng so với chứng từ.",
-            NgayTao = now.AddDays(-7),
-            NgayXacNhan = now.AddDays(-6)
-        };
-        var phieuChoXacNhan = new PhieuGiaoNhan
-        {
-            MaPhieu = "PGN-2026-0005",
-            BenGiaoId = npp1.Id,
-            BenNhanId = dailyHcm.Id,
-            TrangThai = "CHO_XAC_NHAN",
-            GhiChu = "Xuất THUNG-NOICOM-02 gửi Đại lý Sài Gòn Trust, đang chờ xác nhận nhập kho.",
-            NgayTao = now.AddDays(-1)
-        };
+        var sl1 = tagMap[("SL2610-01", 1)];
+        var sl2 = tagMap[("SL2610-01", 2)];
+        var sl3 = tagMap[("SL2610-01", 3)];
+        var sl4 = tagMap[("SL2610-01", 4)];
+        var sl7 = tagMap[("SL2610-01", 7)];
+        var sl19 = tagMap[("SL2610-01", 19)];
+        var sl29 = tagMap[("SL2610-01", 29)];
+        var sl30 = tagMap[("SL2610-01", 30)];
 
-        _db.PhieuGiaoNhans.AddRange(phieuSxToNpp, phieuNppToDailyHn, phieuTraLai, phieuSaiLech, phieuChoXacNhan);
+        var ts1 = tagMap[("TS2610-02", 1)];
+        var mq1 = tagMap[("MQ2610-01", 1)];
+        var mq2 = tagMap[("MQ2610-01", 2)];
+        var mq3 = tagMap[("MQ2610-01", 3)];
+        var mq4 = tagMap[("MQ2610-01", 4)];
+        var mq6 = tagMap[("MQ2610-01", 6)];
+        var mq16 = tagMap[("MQ2610-01", 16)];
+        var q1 = tagMap[("MQ2611-02", 1)];
+
+        // =========================================================================
+        // 7. PHIẾU GIAO NHẬN & CHI TIẾT GIAO NHẬN ĐA CẤP
+        // =========================================================================
+        var pgnSl1 = new PhieuGiaoNhan { MaPhieu = "PGN-SL-0001", BenGiaoId = sonLam.Id, BenNhanId = phuongNam.Id, TrangThai = "DA_NHAN", GhiChu = "Sơn Lâm giao THUNG-SL2610-01-1 sang NPP Phương Nam.", NgayTao = now.AddDays(-24), NgayXacNhan = now.AddDays(-23) };
+        var pgnSl2 = new PhieuGiaoNhan { MaPhieu = "PGN-SL-0002", BenGiaoId = phuongNam.Id, BenNhanId = saoViet.Id, TrangThai = "DA_NHAN", GhiChu = "NPP Phương Nam điều chuyển THUNG-SL2610-01-1 ra NPP Sao Việt.", NgayTao = now.AddDays(-21), NgayXacNhan = now.AddDays(-20) };
+        var pgnSl3 = new PhieuGiaoNhan { MaPhieu = "PGN-SL-0003", BenGiaoId = saoViet.Id, BenNhanId = tamAn.Id, TrangThai = "DA_NHAN", GhiChu = "NPP Sao Việt giao THUNG-SL2610-01-1 tới Đại lý Tâm An.", NgayTao = now.AddDays(-17), NgayXacNhan = now.AddDays(-16) };
+        var pgnTraLai = new PhieuGiaoNhan { MaPhieu = "PGN-SL-0004", BenGiaoId = tamAn.Id, BenNhanId = phuongNam.Id, TrangThai = "TRA_LAI", GhiChu = "Trả lại THUNG-SL2610-01-2 (chứa số 7) về kho NPP Phương Nam do móp thùng carton.", NgayTao = now.AddDays(-11), NgayXacNhan = now.AddDays(-10) };
+        var pgnSaiLech = new PhieuGiaoNhan { MaPhieu = "PGN-SL-0005", BenGiaoId = phuongNam.Id, BenNhanId = canTho.Id, TrangThai = "SAI_LECH", GhiChu = "Báo sai lệch số lượng khi giao THUNG-SL2610-01-3 (chứa số 19) tới Đại lý Miền Tây Cần Thơ.", NgayTao = now.AddDays(-9), NgayXacNhan = now.AddDays(-8) };
+        var pgnTraTo = new PhieuGiaoNhan { MaPhieu = "PGN-TS-0001", BenGiaoId = phuongNam.Id, BenNhanId = tamAn.Id, TrangThai = "DA_NHAN", GhiChu = "Giao nhận theo Tờ TO-TS2610-02-1 (Trà shan tuyết) tới Đại lý Tâm An.", NgayTao = now.AddDays(-14), NgayXacNhan = now.AddDays(-13) };
+        var pgnChoXacNhan = new PhieuGiaoNhan { MaPhieu = "PGN-MQ-0001", BenGiaoId = minhQuang.Id, BenNhanId = saoViet.Id, TrangThai = "CHO_XAC_NHAN", GhiChu = "Xuất THUNG-MQ2610-01-2 (chứa số 6) chờ NPP Sao Việt xác nhận nhập kho.", NgayTao = now.AddDays(-1) };
+
+        _db.PhieuGiaoNhans.AddRange(pgnSl1, pgnSl2, pgnSl3, pgnTraLai, pgnSaiLech, pgnTraTo, pgnChoXacNhan);
         await _db.SaveChangesAsync(cancellationToken);
 
         _db.ChiTietGiaoNhans.AddRange(
-            new ChiTietGiaoNhan { PhieuId = phieuSxToNpp.Id, DongGoiId = thungNuoc01.Id, TrangThai = "DA_NHAN", GhiChu = "Đủ 20 chai / 2 tờ tem." },
-            new ChiTietGiaoNhan { PhieuId = phieuNppToDailyHn.Id, DongGoiId = toNuoc01A.Id, TrangThai = "DA_NHAN", GhiChu = "Đủ 10 tem (gồm VTDEMO0001, VTDEMO0002)." },
-            new ChiTietGiaoNhan { PhieuId = phieuTraLai.Id, DongGoiId = thungSon01.Id, TrangThai = "TRA_LAI", GhiChu = "Trả lại kho NPP Bắc Nam (gồm VTDEMO0005)." },
-            new ChiTietGiaoNhan { PhieuId = phieuSaiLech.Id, DongGoiId = thungSon02.Id, TrangThai = "SAI_LECH", GhiChu = "Sai lệch bàn giao tại kho nhận (gồm VTDEMO0006)." },
-            new ChiTietGiaoNhan { PhieuId = phieuChoXacNhan.Id, DongGoiId = thungNoiCom02.Id, TrangThai = "CHO_XAC_NHAN", GhiChu = "Đang chờ Đại lý Sài Gòn Trust xác nhận (gồm VTDEMO0007)." }
+            new ChiTietGiaoNhan { PhieuId = pgnSl1.Id, DongGoiId = thungSl1.Id, TrangThai = "DA_NHAN", GhiChu = "Đủ 6 chai." },
+            new ChiTietGiaoNhan { PhieuId = pgnSl2.Id, DongGoiId = thungSl1.Id, TrangThai = "DA_NHAN", GhiChu = "Đủ 6 chai." },
+            new ChiTietGiaoNhan { PhieuId = pgnSl3.Id, DongGoiId = thungSl1.Id, TrangThai = "DA_NHAN", GhiChu = "Đủ 6 chai (#1..#6)." },
+            new ChiTietGiaoNhan { PhieuId = pgnTraLai.Id, DongGoiId = thungSlRet.Id, TrangThai = "TRA_LAI", GhiChu = "Hoàn trả về kho NPP Phương Nam (#7..#12)." },
+            new ChiTietGiaoNhan { PhieuId = pgnSaiLech.Id, DongGoiId = thungSlCt.Id, TrangThai = "SAI_LECH", GhiChu = "Thiếu 1 chai khi kiểm đếm tại Cần Thơ (#13..#22)." },
+            new ChiTietGiaoNhan { PhieuId = pgnTraTo.Id, DongGoiId = toTs1.Id, TrangThai = "DA_NHAN", GhiChu = "Nhận đủ Tờ 1 (10 hộp trà)." },
+            new ChiTietGiaoNhan { PhieuId = pgnChoXacNhan.Id, DongGoiId = thungMqWait.Id, TrangThai = "CHO_XAC_NHAN", GhiChu = "Đang vận chuyển tới NPP Sao Việt (#6..#15)." }
         );
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 8. Nhật ký hành trình (Append-only — 4 cấp cho VTDEMO0002 và các sự kiện chính)
+        // =========================================================================
+        // 8. NHẬT KÝ HÀNH TRÌNH (APPEND-ONLY — ĐỦ 4 CẤP CHO SL2610-01 #1 VÀ CÁC MỐC CHÍNH)
+        // =========================================================================
         _db.NhatKyHanhTrinhs.AddRange(
-            new NhatKyHanhTrinh
-            {
-                TemId = tem02.Id, DongGoiId = toNuoc01A.Id, DonViThucHienId = dnsx1.Id,
-                HanhDong = "SAN_XUAT_DONG_GOI", NhanXacThuc = "DOANH_NGHIEP_TU_KHAI",
-                DiaDiem = "KCN Quang Minh, Hà Nội", MoTa = "Cấp 1: Sản xuất, dán tem và đóng gói lô LO-NUOC-2026-01.",
-                ThoiGian = now.AddDays(-22)
-            },
-            new NhatKyHanhTrinh
-            {
-                TemId = tem02.Id, DongGoiId = thungNuoc01.Id, PhieuGiaoNhanId = phieuSxToNpp.Id, DonViThucHienId = npp1.Id,
-                HanhDong = "NHAP_KHO_NPP", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN",
-                DiaDiem = "Kho Hoàng Mai, Hà Nội", MoTa = "Cấp 2: Nhà phân phối Bắc Nam xác nhận nhập kho.",
-                ThoiGian = now.AddDays(-19)
-            },
-            new NhatKyHanhTrinh
-            {
-                TemId = tem02.Id, DongGoiId = toNuoc01A.Id, PhieuGiaoNhanId = phieuNppToDailyHn.Id, DonViThucHienId = dailyHn.Id,
-                HanhDong = "NHAP_KHO_DAI_LY", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN",
-                DiaDiem = "112 Phố Huế, Hà Nội", MoTa = "Cấp 3: Cửa hàng VeriMart Hà Nội xác nhận nhận hàng chính hãng.",
-                ThoiGian = now.AddDays(-15)
-            },
-            new NhatKyHanhTrinh
-            {
-                TemId = tem02.Id, DonViThucHienId = dailyHn.Id,
-                HanhDong = "BAN_LE_NGUOI_TIEU_DUNG", NhanXacThuc = "HE_THONG_XAC_NHAN",
-                DiaDiem = "112 Phố Huế, Hà Nội", MoTa = "Cấp 4: Ghi nhận bán lẻ cho người tiêu dùng và quét xác thực lần đầu.",
-                ThoiGian = now.AddDays(-4)
-            },
-            new NhatKyHanhTrinh
-            {
-                TemId = tem01.Id, DongGoiId = toNuoc01A.Id, PhieuGiaoNhanId = phieuNppToDailyHn.Id, DonViThucHienId = dailyHn.Id,
-                HanhDong = "SAN_SANG_BAN_CHINH_HANG", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN",
-                DiaDiem = "112 Phố Huế, Hà Nội", MoTa = "Tem chính hãng sẵn sàng trên kệ tại VeriMart Hà Nội, chưa có lượt quét.",
-                ThoiGian = now.AddDays(-15)
-            },
-            new NhatKyHanhTrinh
-            {
-                TemId = tem05.Id, DongGoiId = thungSon01.Id, PhieuGiaoNhanId = phieuTraLai.Id, DonViThucHienId = npp1.Id,
-                HanhDong = "TRA_LAI_NHA_PHAN_PHOI", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN",
-                DiaDiem = "Kho Hoàng Mai, Hà Nội", MoTa = "Thùng THUNG-SON-01 được đại lý hoàn trả về kho NPP.",
-                ThoiGian = now.AddDays(-8)
-            },
-            new NhatKyHanhTrinh
-            {
-                TemId = tem06.Id, DongGoiId = thungSon02.Id, PhieuGiaoNhanId = phieuSaiLech.Id, DonViThucHienId = dailyHn.Id,
-                HanhDong = "BAO_SAI_LECH_GIAO_NHAN", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN",
-                DiaDiem = "112 Phố Huế, Hà Nội", MoTa = "Ghi nhận sai lệch số lượng trong phiếu PGN-2026-0004.",
-                ThoiGian = now.AddDays(-6)
-            },
-            new NhatKyHanhTrinh
-            {
-                TemId = tem07.Id, DongGoiId = thungNoiCom02.Id, PhieuGiaoNhanId = phieuChoXacNhan.Id, DonViThucHienId = npp1.Id,
-                HanhDong = "DANG_VAN_CHUYEN_CHO_XAC_NHAN", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN",
-                DiaDiem = "Tuyến Hà Nội -> TP. Hồ Chí Minh", MoTa = "Đã xuất kho NPP, chờ Đại lý Sài Gòn Trust xác nhận nhận hàng.",
-                ThoiGian = now.AddDays(-1)
-            },
-            new NhatKyHanhTrinh
-            {
-                TemId = tem10.Id, DongGoiId = toMatOng01A.Id,
-                HanhDong = "THU_HOI_LO_KHAN_CAP", NhanXacThuc = "HE_THONG_XAC_NHAN",
-                DiaDiem = "Toàn quốc", MoTa = "Admin ban hành lệnh thu hồi khẩn cấp lô LO-MATONG-2026-01.",
-                ThoiGian = now.AddDays(-5)
-            }
+            new NhatKyHanhTrinh { DongGoiId = thungSl1.Id, DonViThucHienId = sonLam.Id, HanhDong = "SAN_XUAT_DONG_GOI", NhanXacThuc = "DOANH_NGHIEP_TU_KHAI", DiaDiem = "Bắc Hà, Lào Cai", MoTa = "Cấp 1: Công ty CP Nông sản Sơn Lâm đóng gói lô SL2610-01 vào THUNG-SL2610-01-1.", ThoiGian = now.AddDays(-25) },
+            new NhatKyHanhTrinh { DongGoiId = thungSl1.Id, PhieuGiaoNhanId = pgnSl1.Id, DonViThucHienId = phuongNam.Id, HanhDong = "NHAP_KHO_NPP_PHUONG_NAM", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "Bình Tân, TP. Hồ Chí Minh", MoTa = "Cấp 2: Nhà phân phối Phương Nam xác nhận nhập kho PGN-SL-0001.", ThoiGian = now.AddDays(-23) },
+            new NhatKyHanhTrinh { DongGoiId = thungSl1.Id, PhieuGiaoNhanId = pgnSl2.Id, DonViThucHienId = saoViet.Id, HanhDong = "NHAP_KHO_NPP_SAO_VIET", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "Hoàng Mai, Hà Nội", MoTa = "Cấp 3: Nhà phân phối Sao Việt xác nhận nhập kho PGN-SL-0002.", ThoiGian = now.AddDays(-20) },
+            new NhatKyHanhTrinh { DongGoiId = thungSl1.Id, PhieuGiaoNhanId = pgnSl3.Id, DonViThucHienId = tamAn.Id, HanhDong = "NHAP_KHO_DAI_LY_TAM_AN", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "118 Phố Huế, Hà Nội", MoTa = "Cấp 4: Đại lý Tâm An xác nhận nhận hàng chính hãng PGN-SL-0003.", ThoiGian = now.AddDays(-16) },
+            new NhatKyHanhTrinh { TemId = sl1.Id, DonViThucHienId = tamAn.Id, HanhDong = "BAN_POS_CHINH_HANG", NhanXacThuc = "HE_THONG_XAC_NHAN", DiaDiem = "118 Phố Huế, Hà Nội", MoTa = "Bán lẻ tại Đại lý Tâm An (SL2610-01 #1).", ThoiGian = now.AddDays(-5) },
+            new NhatKyHanhTrinh { TemId = sl2.Id, DonViThucHienId = tamAn.Id, HanhDong = "BAN_POS_CHINH_HANG", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "118 Phố Huế, Hà Nội", MoTa = "Bán lẻ tại Đại lý Tâm An (SL2610-01 #2).", ThoiGian = now.AddDays(-4) },
+            new NhatKyHanhTrinh { TemId = sl3.Id, DonViThucHienId = tamAn.Id, HanhDong = "BAN_POS_CHINH_HANG", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "118 Phố Huế, Hà Nội", MoTa = "Đã bán tại Đại lý Tâm An, chờ người mua quét lần đầu (SL2610-01 #3).", ThoiGian = now.AddDays(-2) },
+            new NhatKyHanhTrinh { DongGoiId = thungSlRet.Id, PhieuGiaoNhanId = pgnTraLai.Id, DonViThucHienId = phuongNam.Id, HanhDong = "TRA_LAI_NHA_PHAN_PHOI", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "Kho Phương Nam, TP.HCM", MoTa = "Thùng THUNG-SL2610-01-2 (chứa số 7) hoàn trả về kho NPP Phương Nam.", ThoiGian = now.AddDays(-10) },
+            new NhatKyHanhTrinh { DongGoiId = thungSlCt.Id, PhieuGiaoNhanId = pgnSaiLech.Id, DonViThucHienId = canTho.Id, HanhDong = "BAO_SAI_LECH_GIAO_NHAN", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "Ninh Kiều, Cần Thơ", MoTa = "Đại lý Miền Tây (Cần Thơ) báo sai lệch phiếu PGN-SL-0005.", ThoiGian = now.AddDays(-8) },
+            new NhatKyHanhTrinh { TemId = sl30.Id, HanhDong = "THU_HOI_KHAN_CAP", NhanXacThuc = "HE_THONG_XAC_NHAN", DiaDiem = "Toàn quốc", MoTa = "Mô phỏng lệnh thu hồi tem SL2610-01 #30 để kiểm thử cảnh báo đỏ.", ThoiGian = now.AddDays(-4) },
+            new NhatKyHanhTrinh { DongGoiId = toTs1.Id, PhieuGiaoNhanId = pgnTraTo.Id, DonViThucHienId = tamAn.Id, HanhDong = "NHAP_KHO_THEO_TO", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "118 Phố Huế, Hà Nội", MoTa = "Giao nhận theo Tờ TO-TS2610-02-1 (Trà shan tuyết) tới Đại lý Tâm An.", ThoiGian = now.AddDays(-13) },
+            new NhatKyHanhTrinh { DongGoiId = thungMqWait.Id, PhieuGiaoNhanId = pgnChoXacNhan.Id, DonViThucHienId = minhQuang.Id, HanhDong = "XUAT_KHO_CHO_XAC_NHAN", NhanXacThuc = "DOANH_NGHIEP_TU_KHAI", DiaDiem = "Đông Anh, Hà Nội", MoTa = "Minh Quang xuất THUNG-MQ2610-01-2 (chứa số 6) chờ NPP Sao Việt xác nhận.", ThoiGian = now.AddDays(-1) },
+            new NhatKyHanhTrinh { TemId = mq1.Id, DonViThucHienId = tamAn.Id, HanhDong = "BAN_POS_VA_BAO_HANH", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "118 Phố Huế, Hà Nội", MoTa = "Bán Nồi cơm MQ-18 #1 và kích hoạt bảo hành 12 tháng tại cửa hàng.", ThoiGian = now.AddDays(-10) },
+            new NhatKyHanhTrinh { TemId = q1.Id, DonViThucHienId = hoangLong.Id, HanhDong = "BAN_POS_VA_BAO_HANH", NhanXacThuc = "DOI_TAC_CHUOI_XAC_NHAN", DiaDiem = "268 Nguyễn Trãi, Hà Nội", MoTa = "Bán Quạt đứng MQ-F5 #1 tại Đại lý Hoàng Long và kích hoạt bảo hành 24 tháng.", ThoiGian = now.AddDays(-5) }
         );
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 9. Lịch sử quét (IP hash, Device hash, GPS làm tròn 2 chữ số thập phân)
-        var ip1Hash = _privacyService.HashIp("113.190.45.12");
-        var ip2Hash = _privacyService.HashIp("14.161.22.88");
-        var uaMobile1 = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
-        var uaMobile2 = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
+        // =========================================================================
+        // 9. LỊCH SỬ QUÉT (IP HASH, DEVICE HASH, GPS LÀM TRÒN 2 CHỮ SỐ)
+        // =========================================================================
+        var ipHn = _privacyService.HashIp("113.190.45.12");
+        var ipHcm = _privacyService.HashIp("14.161.22.88");
+        var ipCt = _privacyService.HashIp("118.69.31.44");
+        var uaIos = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
+        var uaAnd = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
 
         _db.LichSuQuets.AddRange(
-            new LichSuQuet
-            {
-                TemId = tem02.Id,
-                KhachHangId = khach1Acc.Id,
-                IpHash = ip1Hash,
-                DeviceHash = _privacyService.ComputeDeviceHash(ip1Hash, uaMobile1),
-                ViDoLamTron = _privacyService.RoundGps(21.01234m),
-                KinhDoLamTron = _privacyService.RoundGps(105.85129m),
-                KhuVuc = "Hai Bà Trưng, Hà Nội",
-                UserAgent = uaMobile1,
-                KetQuaQuet = "HOP_LE",
-                ThoiGian = now.AddDays(-4)
-            },
-            new LichSuQuet
-            {
-                TemId = tem02.Id,
-                KhachHangId = null,
-                IpHash = ip2Hash,
-                DeviceHash = _privacyService.ComputeDeviceHash(ip2Hash, uaMobile2),
-                ViDoLamTron = _privacyService.RoundGps(10.77689m),
-                KinhDoLamTron = _privacyService.RoundGps(106.70098m),
-                KhuVuc = "Quận 1, TP. Hồ Chí Minh",
-                UserAgent = uaMobile2,
-                KetQuaQuet = "NGHI_NGO",
-                ThoiGian = now.AddDays(-2)
-            },
-            new LichSuQuet
-            {
-                TemId = tem03.Id,
-                KhachHangId = khach1Acc.Id,
-                IpHash = ip1Hash,
-                DeviceHash = _privacyService.ComputeDeviceHash(ip1Hash, uaMobile1),
-                ViDoLamTron = _privacyService.RoundGps(21.02851m),
-                KinhDoLamTron = _privacyService.RoundGps(105.85416m),
-                KhuVuc = "Hoàn Kiếm, Hà Nội",
-                UserAgent = uaMobile1,
-                KetQuaQuet = "HOP_LE",
-                ThoiGian = now.AddDays(-12)
-            },
-            new LichSuQuet
-            {
-                TemId = tem04.Id,
-                KhachHangId = khach2Acc.Id,
-                IpHash = ip2Hash,
-                DeviceHash = _privacyService.ComputeDeviceHash(ip2Hash, uaMobile2),
-                ViDoLamTron = _privacyService.RoundGps(21.03065m),
-                KinhDoLamTron = _privacyService.RoundGps(105.84713m),
-                KhuVuc = "Ba Đình, Hà Nội",
-                UserAgent = uaMobile2,
-                KetQuaQuet = "HOP_LE",
-                ThoiGian = now.AddDays(-3)
-            }
+            // SL2610-01 #1: 2 lần quét (2 thiết bị khác nhau)
+            new LichSuQuet { TemId = sl1.Id, KhachHangId = khach1Acc.Id, IpHash = ipHn, DeviceHash = _privacyService.ComputeDeviceHash(ipHn, uaIos), ViDoLamTron = _privacyService.RoundGps(21.0123m), KinhDoLamTron = _privacyService.RoundGps(105.8513m), KhuVuc = "Hai Bà Trưng, Hà Nội", UserAgent = uaIos, KetQuaQuet = "HOP_LE", ThoiGian = now.AddDays(-5) },
+            new LichSuQuet { TemId = sl1.Id, KhachHangId = null, IpHash = ipHcm, DeviceHash = _privacyService.ComputeDeviceHash(ipHcm, uaAnd), ViDoLamTron = _privacyService.RoundGps(10.7769m), KinhDoLamTron = _privacyService.RoundGps(106.7010m), KhuVuc = "Quận 1, TP. Hồ Chí Minh", UserAgent = uaAnd, KetQuaQuet = "NGHI_NGO", ThoiGian = now.AddDays(-3) },
+            // SL2610-01 #2: 1 lần quét
+            new LichSuQuet { TemId = sl2.Id, KhachHangId = khach1Acc.Id, IpHash = ipHn, DeviceHash = _privacyService.ComputeDeviceHash(ipHn, uaIos), ViDoLamTron = _privacyService.RoundGps(21.0285m), KinhDoLamTron = _privacyService.RoundGps(105.8542m), KhuVuc = "Hoàn Kiếm, Hà Nội", UserAgent = uaIos, KetQuaQuet = "HOP_LE", ThoiGian = now.AddDays(-4) },
+            // SL2610-01 #19: 1 lần quét tại Cần Thơ
+            new LichSuQuet { TemId = sl19.Id, KhachHangId = null, IpHash = ipCt, DeviceHash = _privacyService.ComputeDeviceHash(ipCt, uaAnd), ViDoLamTron = _privacyService.RoundGps(10.0452m), KinhDoLamTron = _privacyService.RoundGps(105.7469m), KhuVuc = "Ninh Kiều, Cần Thơ", UserAgent = uaAnd, KetQuaQuet = "HOP_LE", ThoiGian = now.AddDays(-3) },
+            // TS2610-02 #1: 2 lần quét
+            new LichSuQuet { TemId = ts1.Id, KhachHangId = khach1Acc.Id, IpHash = ipHn, DeviceHash = _privacyService.ComputeDeviceHash(ipHn, uaIos), ViDoLamTron = _privacyService.RoundGps(21.0165m), KinhDoLamTron = _privacyService.RoundGps(105.8491m), KhuVuc = "Hai Bà Trưng, Hà Nội", UserAgent = uaIos, KetQuaQuet = "HOP_LE", ThoiGian = now.AddDays(-4) },
+            new LichSuQuet { TemId = ts1.Id, KhachHangId = null, IpHash = ipHcm, DeviceHash = _privacyService.ComputeDeviceHash(ipHcm, uaAnd), ViDoLamTron = _privacyService.RoundGps(10.7812m), KinhDoLamTron = _privacyService.RoundGps(106.6951m), KhuVuc = "Quận 3, TP. Hồ Chí Minh", UserAgent = uaAnd, KetQuaQuet = "NGHI_NGO", ThoiGian = now.AddDays(-2) },
+            // MQ2610-01 #1, #2, #3, #16 & MQ2611-02 #1
+            new LichSuQuet { TemId = mq1.Id, KhachHangId = khach1Acc.Id, IpHash = ipHn, DeviceHash = _privacyService.ComputeDeviceHash(ipHn, uaIos), ViDoLamTron = _privacyService.RoundGps(21.0285m), KinhDoLamTron = _privacyService.RoundGps(105.8542m), KhuVuc = "Hoàn Kiếm, Hà Nội", UserAgent = uaIos, KetQuaQuet = "HOP_LE", ThoiGian = now.AddDays(-10) },
+            new LichSuQuet { TemId = mq2.Id, KhachHangId = null, IpHash = ipHn, DeviceHash = _privacyService.ComputeDeviceHash(ipHn, uaAnd), ViDoLamTron = _privacyService.RoundGps(21.0121m), KinhDoLamTron = _privacyService.RoundGps(105.8511m), KhuVuc = "Hai Bà Trưng, Hà Nội", UserAgent = uaAnd, KetQuaQuet = "HOP_LE", ThoiGian = now.AddDays(-3) },
+            new LichSuQuet { TemId = mq3.Id, KhachHangId = null, IpHash = ipHn, DeviceHash = _privacyService.ComputeDeviceHash(ipHn, uaIos), ViDoLamTron = _privacyService.RoundGps(21.0333m), KinhDoLamTron = _privacyService.RoundGps(105.8141m), KhuVuc = "Ba Đình, Hà Nội", UserAgent = uaIos, KetQuaQuet = "HOP_LE", ThoiGian = now.AddDays(-7) },
+            new LichSuQuet { TemId = mq16.Id, KhachHangId = null, IpHash = ipHn, DeviceHash = _privacyService.ComputeDeviceHash(ipHn, uaAnd), ViDoLamTron = _privacyService.RoundGps(20.9951m), KinhDoLamTron = _privacyService.RoundGps(105.8091m), KhuVuc = "Thanh Xuân, Hà Nội", UserAgent = uaAnd, KetQuaQuet = "HOP_LE", ThoiGian = now.AddDays(-6) },
+            new LichSuQuet { TemId = q1.Id, KhachHangId = null, IpHash = ipHn, DeviceHash = _privacyService.ComputeDeviceHash(ipHn, uaIos), ViDoLamTron = _privacyService.RoundGps(20.9960m), KinhDoLamTron = _privacyService.RoundGps(105.8102m), KhuVuc = "Thanh Xuân, Hà Nội", UserAgent = uaIos, KetQuaQuet = "HOP_LE", ThoiGian = now.AddDays(-5) }
         );
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 10. Bảo hành điện tử & Yêu cầu bảo hành BH-0127
-        var bhTem03 = new BaoHanhDienTu
+        // =========================================================================
+        // 10. BẢO HÀNH ĐIỆN TỬ & YÊU CẦU BẢO HÀNH BH-0127
+        // =========================================================================
+        var bhMq1 = new BaoHanhDienTu
         {
-            TemId = tem03.Id,
+            TemId = mq1.Id,
             KhachHangId = khach1Acc.Id,
             HoTenKhach = khach1Acc.HoTen,
             SoDienThoaiMaHoa = _privacyService.EncryptPhone(khach1Acc.SoDienThoai),
             SdtChe = _privacyService.MaskPhone(khach1Acc.SoDienThoai),
-            KichHoatTaiCuaHang = false,
-            DaiLyKichHoatId = dailyHn.Id,
-            NgayKichHoat = now.AddDays(-12),
-            NgayHetHan = now.AddDays(-12).AddMonths(12)
+            KichHoatTaiCuaHang = true,
+            DaiLyKichHoatId = tamAn.Id,
+            NgayKichHoat = now.AddDays(-10),
+            NgayHetHan = now.AddDays(-10).AddMonths(12)
         };
 
-        // Tem 04: Bảo hành đã kích hoạt mốc cửa hàng nhưng CHƯA có thông tin người mua
-        var bhTem04 = new BaoHanhDienTu
+        var bhMq2 = new BaoHanhDienTu
         {
-            TemId = tem04.Id,
+            TemId = mq2.Id,
             KhachHangId = null,
             HoTenKhach = null,
             SoDienThoaiMaHoa = null,
             SdtChe = null,
             KichHoatTaiCuaHang = true,
-            DaiLyKichHoatId = dailyHn.Id,
+            DaiLyKichHoatId = tamAn.Id,
             NgayKichHoat = now.AddDays(-3),
             NgayHetHan = now.AddDays(-3).AddMonths(12)
         };
 
-        _db.BaoHanhDienTus.AddRange(bhTem03, bhTem04);
+        var bhMq3 = new BaoHanhDienTu
+        {
+            TemId = mq3.Id,
+            KhachHangId = null,
+            HoTenKhach = "Nguyễn Hoàng Anh",
+            SoDienThoaiMaHoa = _privacyService.EncryptPhone("0912345888"),
+            SdtChe = _privacyService.MaskPhone("0912345888"),
+            KichHoatTaiCuaHang = true,
+            DaiLyKichHoatId = tamAn.Id,
+            NgayKichHoat = now.AddDays(-7),
+            NgayHetHan = now.AddDays(-7).AddMonths(12)
+        };
+
+        var bhMq16 = new BaoHanhDienTu
+        {
+            TemId = mq16.Id,
+            KhachHangId = null,
+            HoTenKhach = "Lê Thị Mai",
+            SoDienThoaiMaHoa = _privacyService.EncryptPhone("0978111556"),
+            SdtChe = _privacyService.MaskPhone("0978111556"),
+            KichHoatTaiCuaHang = false,
+            DaiLyKichHoatId = hoangLong.Id,
+            NgayKichHoat = now.AddDays(-6),
+            NgayHetHan = now.AddDays(-6).AddMonths(12)
+        };
+
+        var bhQ1 = new BaoHanhDienTu
+        {
+            TemId = q1.Id,
+            KhachHangId = null,
+            HoTenKhach = "Phạm Văn Dũng",
+            SoDienThoaiMaHoa = _privacyService.EncryptPhone("0934567221"),
+            SdtChe = _privacyService.MaskPhone("0934567221"),
+            KichHoatTaiCuaHang = true,
+            DaiLyKichHoatId = hoangLong.Id,
+            NgayKichHoat = now.AddDays(-5),
+            NgayHetHan = now.AddDays(-5).AddMonths(24)
+        };
+
+        _db.BaoHanhDienTus.AddRange(bhMq1, bhMq2, bhMq3, bhMq16, bhQ1);
         await _db.SaveChangesAsync(cancellationToken);
 
-        var ycbh0127 = new YeuCauBaoHanh
+        _db.YeuCauBaoHanhs.Add(new YeuCauBaoHanh
         {
             MaYeuCau = "BH-0127",
-            BaoHanhId = bhTem03.Id,
+            BaoHanhId = bhMq1.Id,
             TaiKhoanId = khach1Acc.Id,
-            MoTaLoi = "Cảm biến giữ ấm báo lỗi E03 sau khi nấu xong.",
-            DiemBaoHanh = "Trung tâm Bảo hành An Tâm — 112 Phố Huế, Hà Nội",
+            MoTaLoi = "Cảm biến giữ ấm trên Nồi cơm MQ-18 báo lỗi E03 sau khi nấu.",
+            DiemBaoHanh = "Trung tâm Bảo hành Minh Quang — 118 Phố Huế, Hà Nội",
             TrangThai = "DANG_XU_LY",
-            GhiChuXuLy = "Kỹ thuật viên đã tiếp nhận nồi cơm, đang thay cảm biến nhiệt chính hãng.",
+            GhiChuXuLy = "Kỹ thuật viên đã tiếp nhận nồi cơm và đang thay cảm biến nhiệt chính hãng.",
             NgayTao = now.AddDays(-3),
             NgayCapNhat = now.AddDays(-1)
-        };
-        _db.YeuCauBaoHanhs.Add(ycbh0127);
+        });
 
-        // 11. Quà tặng / E-Voucher (4 quà mẫu + E-Voucher VTVDEMO0001 chưa dùng của khach1)
-        var quaTheCao10k = new QuaTangVoucher
-        {
-            TenQua = "Thẻ cào điện thoại 10.000đ",
-            LoaiQua = "THE_CAO",
-            DiemCanDoi = 10,
-            TonKho = 200,
-            GiaTriHienThi = "10.000đ",
-            HanSuDungNgay = 60,
-            MoTa = "Đổi nhanh thẻ nạp điện thoại mệnh giá 10.000đ.",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-30)
-        };
-        var quaVoucher50k = new QuaTangVoucher
-        {
-            TenQua = "Voucher mua sắm chính hãng 50.000đ",
-            LoaiQua = "VOUCHER",
-            DiemCanDoi = 50,
-            TonKho = 99,
-            GiaTriHienThi = "50.000đ",
-            HanSuDungNgay = 45,
-            MoTa = "Áp dụng giảm trực tiếp 50.000đ tại hệ thống Đại lý Chính Hãng VeriTag.",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-30)
-        };
-        var quaChamSoc80 = new QuaTangVoucher
-        {
-            TenQua = "Bộ quà chăm sóc khách hàng VeriTag",
-            LoaiQua = "SAN_PHAM",
-            DiemCanDoi = 80,
-            TonKho = 50,
-            GiaTriHienThi = "Bộ quà chăm sóc",
-            HanSuDungNgay = 60,
-            MoTa = "Gồm bình giữ nhiệt và túi vải thân thiện môi trường.",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-30)
-        };
-        var quaEvoucher100k = new QuaTangVoucher
-        {
-            TenQua = "E-Voucher giảm giá 100.000đ",
-            LoaiQua = "VOUCHER",
-            DiemCanDoi = 100,
-            TonKho = 60,
-            GiaTriHienThi = "100.000đ",
-            HanSuDungNgay = 60,
-            MoTa = "Mã QR E-Voucher dùng 1 lần giảm 100.000đ cho đơn từ 500.000đ.",
-            DangHoatDong = true,
-            NgayTao = now.AddDays(-30)
-        };
+        // =========================================================================
+        // 11. 4 QUÀ TẶNG / E-VOUCHER, VÍ ĐIỂM (khach1 = 145đ, khach2 = 0đ), VTVDEMO0001
+        // =========================================================================
+        var qua10k = new QuaTangVoucher { TenQua = "Thẻ cào điện thoại 10.000đ", LoaiQua = "THE_CAO", DiemCanDoi = 10, TonKho = 200, GiaTriHienThi = "10.000đ", HanSuDungNgay = 60, MoTa = "Đổi nhanh thẻ nạp điện thoại mệnh giá 10.000đ.", DangHoatDong = true, NgayTao = now.AddDays(-30) };
+        var qua50k = new QuaTangVoucher { TenQua = "Voucher mua sắm chính hãng 50.000đ", LoaiQua = "VOUCHER", DiemCanDoi = 50, TonKho = 99, GiaTriHienThi = "50.000đ", HanSuDungNgay = 45, MoTa = "Giảm trực tiếp 50.000đ tại các Đại lý Chính Hãng VeriTag.", DangHoatDong = true, NgayTao = now.AddDays(-30) };
+        var qua80 = new QuaTangVoucher { TenQua = "Quà chăm sóc khách hàng VeriTag", LoaiQua = "SAN_PHAM", DiemCanDoi = 80, TonKho = 50, GiaTriHienThi = "Bộ quà chăm sóc", HanSuDungNgay = 60, MoTa = "Bộ bình giữ nhiệt và túi vải thân thiện môi trường.", DangHoatDong = true, NgayTao = now.AddDays(-30) };
+        var qua100k = new QuaTangVoucher { TenQua = "E-Voucher giảm giá 100.000đ", LoaiQua = "VOUCHER", DiemCanDoi = 100, TonKho = 60, GiaTriHienThi = "100.000đ", HanSuDungNgay = 60, MoTa = "Mã QR E-Voucher dùng 1 lần giảm 100.000đ cho đơn từ 500.000đ.", DangHoatDong = true, NgayTao = now.AddDays(-30) };
 
-        _db.QuaTangVouchers.AddRange(quaTheCao10k, quaVoucher50k, quaChamSoc80, quaEvoucher100k);
+        _db.QuaTangVouchers.AddRange(qua10k, qua50k, qua80, qua100k);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 12. Ví điểm & Lịch sử tích điểm + E-Voucher VTVDEMO0001
         _db.ViDiemKhachHangs.AddRange(
-            new ViDiemKhachHang
-            {
-                TaiKhoanId = khach1Acc.Id,
-                DiemHienCo = 145,
-                TongDiemDaNhan = 195,
-                NgayCapNhat = now.AddDays(-2)
-            },
-            new ViDiemKhachHang
-            {
-                TaiKhoanId = khach2Acc.Id,
-                DiemHienCo = 30,
-                TongDiemDaNhan = 30,
-                NgayCapNhat = now.AddDays(-3)
-            }
+            new ViDiemKhachHang { TaiKhoanId = khach1Acc.Id, DiemHienCo = 145, TongDiemDaNhan = 195, NgayCapNhat = now.AddDays(-2) },
+            new ViDiemKhachHang { TaiKhoanId = khach2Acc.Id, DiemHienCo = 0, TongDiemDaNhan = 0, NgayCapNhat = now.AddDays(-10) }
         );
 
         _db.LichSuTichDiems.AddRange(
-            new LichSuTichDiem
-            {
-                TaiKhoanId = khach1Acc.Id, TemId = tem03.Id, LoaiGiaoDich = "CONG_QUET_TEM",
-                SoDiem = 50, MoTa = "Cộng điểm xác thực tem VTDEMO0003 (Nồi cơm điện tử 1,8L).",
-                ThoiGian = now.AddDays(-12)
-            },
-            new LichSuTichDiem
-            {
-                TaiKhoanId = khach1Acc.Id, TemId = extraWaterScannedTag?.Id, LoaiGiaoDich = "CONG_QUET_TEM",
-                SoDiem = 10, MoTa = "Cộng điểm xác thực sản phẩm Nước tinh khiết 500ml.",
-                ThoiGian = now.AddDays(-10)
-            },
-            new LichSuTichDiem
-            {
-                TaiKhoanId = khach1Acc.Id, TemId = extraPaintScannedTag?.Id, LoaiGiaoDich = "CONG_QUET_TEM",
-                SoDiem = 30, MoTa = "Cộng điểm xác thực sản phẩm Sơn nội thất 18L.",
-                ThoiGian = now.AddDays(-8)
-            },
-            new LichSuTichDiem
-            {
-                TaiKhoanId = khach1Acc.Id, TemId = null, LoaiGiaoDich = "DIEU_CHINH",
-                SoDiem = 105, MoTa = "Điểm thưởng thành viên tiên phong chương trình VeriTag.",
-                ThoiGian = now.AddDays(-15)
-            },
-            new LichSuTichDiem
-            {
-                TaiKhoanId = khach1Acc.Id, TemId = null, LoaiGiaoDich = "DOI_QUA",
-                SoDiem = -50, MoTa = "Đổi 50 điểm lấy E-Voucher VTVDEMO0001 (Voucher 50.000đ).",
-                ThoiGian = now.AddDays(-2)
-            },
-            new LichSuTichDiem
-            {
-                TaiKhoanId = khach2Acc.Id, TemId = null, LoaiGiaoDich = "DIEU_CHINH",
-                SoDiem = 30, MoTa = "Điểm chào mừng thành viên mới VeriTag.",
-                ThoiGian = now.AddDays(-5)
-            }
+            new LichSuTichDiem { TaiKhoanId = khach1Acc.Id, TemId = mq1.Id, LoaiGiaoDich = "CONG_QUET_TEM", SoDiem = 30, MoTa = $"Cộng điểm xác thực tem {mq1.MaTem} (Nồi cơm MQ-18).", ThoiGian = now.AddDays(-10) },
+            new LichSuTichDiem { TaiKhoanId = khach1Acc.Id, TemId = sl2.Id, LoaiGiaoDich = "CONG_QUET_TEM", SoDiem = 15, MoTa = $"Cộng điểm xác thực tem {sl2.MaTem} (Mật ong Bắc Hà).", ThoiGian = now.AddDays(-4) },
+            new LichSuTichDiem { TaiKhoanId = khach1Acc.Id, TemId = ts1.Id, LoaiGiaoDich = "CONG_QUET_TEM", SoDiem = 15, MoTa = $"Cộng điểm xác thực tem {ts1.MaTem} (Trà shan tuyết).", ThoiGian = now.AddDays(-4) },
+            new LichSuTichDiem { TaiKhoanId = khach1Acc.Id, TemId = null, LoaiGiaoDich = "DIEU_CHINH", SoDiem = 135, MoTa = "Điểm thưởng thành viên tiên phong chương trình VeriTag.", ThoiGian = now.AddDays(-15) },
+            new LichSuTichDiem { TaiKhoanId = khach1Acc.Id, TemId = null, LoaiGiaoDich = "DOI_QUA", SoDiem = -50, MoTa = "Đổi 50 điểm lấy E-Voucher VTVDEMO0001 (Voucher 50.000đ).", ThoiGian = now.AddDays(-2) }
         );
 
         _db.EvoucherKhachHangs.Add(new EvoucherKhachHang
         {
             MaVoucher = "VTVDEMO0001",
             TaiKhoanId = khach1Acc.Id,
-            QuaTangId = quaVoucher50k.Id,
+            QuaTangId = qua50k.Id,
             TrangThai = "CHUA_DUNG",
             NgayPhatHanh = now.AddDays(-2),
             NgayHetHan = now.AddDays(43)
         });
 
-        // 13. Đơn đặt mua chuyển tiếp & Phản ánh khiếu nại mẫu
+        // =========================================================================
+        // 12. ĐƠN CHUYỂN TIẾP, KHIẾU NẠI, CẢNH BÁO, LỆNH KHÓA/THU HỒI & AUDIT LOG
+        // =========================================================================
         _db.DonDatMuaChuyenTieps.Add(new DonDatMuaChuyenTiep
         {
             MaDon = "DCM-2026-0001",
             SanPhamId = spNoiCom.Id,
-            DaiLyId = dailyHn.Id,
+            DaiLyId = tamAn.Id,
             KhachHangId = khach1Acc.Id,
             HoTenNguoiNhan = khach1Acc.HoTen,
             Sdt4SoCuoi = _privacyService.GetPhoneLast4(khach1Acc.SoDienThoai),
@@ -1040,11 +894,11 @@ public sealed class DemoDataSeeder
         _db.PhanAnhKhieuNais.Add(new PhanAnhKhieuNai
         {
             MaTicket = "TK-1001",
-            TemId = tem02.Id,
+            TemId = sl1.Id,
             TaiKhoanId = khach1Acc.Id,
             LoaiPhanAnh = "NGHI_HANG_GIA",
-            TieuDe = "Cảnh báo tem VTDEMO0002 xuất hiện lượt quét lạ tại TP.HCM",
-            NoiDung = "Tôi đã mua chai nước tại Hà Nội nhưng thấy lịch sử báo thêm 1 lượt quét khác tỉnh.",
+            TieuDe = $"Cảnh báo tem {sl1.MaTem} (Mật ong Bắc Hà #1) xuất hiện lượt quét lạ tại TP.HCM",
+            NoiDung = "Tôi mua chai mật ong tại Đại lý Tâm An Hà Nội nhưng thấy có thêm lượt quét khác tỉnh.",
             SdtLienHeChe = _privacyService.MaskPhone(khach1Acc.SoDienThoai),
             TrangThai = "DANG_XAC_MINH",
             NguoiXuLyId = adminAcc.Id,
@@ -1052,250 +906,101 @@ public sealed class DemoDataSeeder
             NgayCapNhat = now.AddDays(-1)
         });
 
-        // 14. Cảnh báo gian lận, Lệnh khóa/thu hồi & Audit Log
         _db.CanhBaoGianLans.AddRange(
-            new CanhBaoGianLan
-            {
-                TemId = tem02.Id,
-                LoId = loNuoc.Id,
-                LoaiCanhBao = "NHAN_BAN_TEM",
-                MucDo = "CAO",
-                MoTa = "Tem VTDEMO0002 đã bán nhưng phát hiện quét lại từ thiết bị và địa phương khác (Hà Nội -> TP.HCM).",
-                TrangThai = "MOI",
-                ThoiGianPhatHien = now.AddDays(-2)
-            },
-            new CanhBaoGianLan
-            {
-                TemId = tem06.Id,
-                LoId = loSon.Id,
-                PhieuGiaoNhanId = phieuSaiLech.Id,
-                LoaiCanhBao = "SAI_LECH_GIAO_NHAN",
-                MucDo = "TRUNG_BINH",
-                MoTa = "Phiếu giao nhận PGN-2026-0004 báo sai lệch khi bàn giao thùng sơn THUNG-SON-02.",
-                TrangThai = "DANG_KIEM_TRA",
-                ThoiGianPhatHien = now.AddDays(-6)
-            }
+            new CanhBaoGianLan { TemId = sl1.Id, LoId = lo1.Id, LoaiCanhBao = "NHAN_BAN_TEM", MucDo = "CAO", MoTa = $"Tem {sl1.MaTem} (SL2610-01 #1) đã bán tại Hà Nội nhưng xuất hiện lượt quét thứ 2 tại TP.HCM.", TrangThai = "MOI", ThoiGianPhatHien = now.AddDays(-3) },
+            new CanhBaoGianLan { TemId = sl19.Id, LoId = lo1.Id, PhieuGiaoNhanId = pgnSaiLech.Id, LoaiCanhBao = "SAI_LECH_GIAO_NHAN", MucDo = "TRUNG_BINH", MoTa = $"Phiếu giao nhận PGN-SL-0005 tới Đại lý Cần Thơ báo sai lệch số lượng (chứa tem {sl19.MaTem}).", TrangThai = "DANG_KIEM_TRA", ThoiGianPhatHien = now.AddDays(-8) },
+            new CanhBaoGianLan { TemId = ts1.Id, LoId = lo2.Id, LoaiCanhBao = "NHAN_BAN_TEM", MucDo = "TRUNG_BINH", MoTa = $"Tem {ts1.MaTem} (TS2610-02 #1) đã quét 2 lần trên 2 thiết bị khác nhau.", TrangThai = "MOI", ThoiGianPhatHien = now.AddDays(-2) }
         );
 
         _db.LenhKhoaMoMas.AddRange(
-            new LenhKhoaMoMa
-            {
-                TemId = tem09.Id,
-                LoId = loSon.Id,
-                HanhDong = "KHOA_TEM",
-                LyDo = "Khóa tem VTDEMO0009 do phát hiện dấu hiệu làm giả bao bì ngoài thị trường.",
-                AdminId = adminAcc.Id,
-                ThoiGian = now.AddDays(-4)
-            },
-            new LenhKhoaMoMa
-            {
-                TemId = tem10.Id,
-                LoId = loMatOng.Id,
-                HanhDong = "THU_HOI_LO",
-                LyDo = "Thu hồi khẩn cấp toàn bộ lô LO-MATONG-2026-01 theo thông báo kiểm định chất lượng.",
-                AdminId = adminAcc.Id,
-                ThoiGian = now.AddDays(-5)
-            }
+            new LenhKhoaMoMa { TemId = sl29.Id, LoId = lo1.Id, HanhDong = "KHOA_TEM", LyDo = $"Khóa tem {sl29.MaTem} (SL2610-01 #29) do phát hiện dấu hiệu giả mạo bao bì.", AdminId = adminAcc.Id, ThoiGian = now.AddDays(-5) },
+            new LenhKhoaMoMa { TemId = sl30.Id, LoId = lo1.Id, HanhDong = "THU_HOI_LO", LyDo = $"Đánh dấu thu hồi mẫu tem {sl30.MaTem} (SL2610-01 #30) phục vụ kiểm thử cảnh báo đỏ.", AdminId = adminAcc.Id, ThoiGian = now.AddDays(-4) }
         );
 
+        var localIpHash = _privacyService.HashIp("127.0.0.1");
         _db.AuditLogs.AddRange(
-            new AuditLog
-            {
-                TaiKhoanId = adminAcc.Id,
-                VaiTro = "ADMIN",
-                HanhDong = "SEED_DEMO_DATA",
-                DoiTuong = "SYSTEM",
-                DoiTuongId = "VeriTagDb",
-                IpHash = _privacyService.HashIp("127.0.0.1"),
-                ChiTiet = "Khởi tạo dữ liệu demo đầy đủ (9 tài khoản, 6 đối tác, 4 sản phẩm, 4 lô, 65 tem xác thực).",
-                ThoiGian = now.AddDays(-1)
-            },
-            new AuditLog
-            {
-                TaiKhoanId = adminAcc.Id,
-                VaiTro = "ADMIN",
-                HanhDong = "KHOA_TEM",
-                DoiTuong = "TEM_XAC_THUC",
-                DoiTuongId = "VTDEMO0009",
-                IpHash = _privacyService.HashIp("127.0.0.1"),
-                ChiTiet = "Ban hành lệnh khóa tem VTDEMO0009.",
-                ThoiGian = now.AddDays(-4)
-            },
-            new AuditLog
-            {
-                TaiKhoanId = adminAcc.Id,
-                VaiTro = "ADMIN",
-                HanhDong = "THU_HOI_LO",
-                DoiTuong = "LO_SAN_PHAM",
-                DoiTuongId = "LO-MATONG-2026-01",
-                IpHash = _privacyService.HashIp("127.0.0.1"),
-                ChiTiet = "Thu hồi khẩn cấp lô mật ong LO-MATONG-2026-01 (gồm tem VTDEMO0010).",
-                ThoiGian = now.AddDays(-5)
-            }
+            new AuditLog { TaiKhoanId = adminAcc.Id, VaiTro = "ADMIN", HanhDong = "SEED_DEMO_DATA", DoiTuong = "SYSTEM", DoiTuongId = "VeriTagDb", IpHash = localIpHash, ChiTiet = "Khởi tạo bộ CSDL chuẩn 100 tem · 4 sản phẩm · 4 lô · 20 tem câu chuyện.", ThoiGian = now.AddDays(-1) },
+            new AuditLog { TaiKhoanId = adminAcc.Id, VaiTro = "ADMIN", HanhDong = "VIEW_ADMIN_LOOKUP", DoiTuong = "TEM_XAC_THUC", DoiTuongId = sl4.MaTem, IpHash = localIpHash, ChiTiet = $"Quản trị viên tra cứu & xác minh nội bộ SL2610-01 #4 ({sl4.MaTem}, không cộng lượt quét khách).", ThoiGian = now.AddDays(-3) },
+            new AuditLog { TaiKhoanId = adminAcc.Id, VaiTro = "ADMIN", HanhDong = "VIEW_ADMIN_LOOKUP", DoiTuong = "TEM_XAC_THUC", DoiTuongId = mq4.MaTem, IpHash = localIpHash, ChiTiet = $"Quản trị viên tra cứu & xác minh nội bộ MQ2610-01 #4 ({mq4.MaTem}, không cộng lượt quét khách).", ThoiGian = now.AddDays(-2) },
+            new AuditLog { TaiKhoanId = adminAcc.Id, VaiTro = "ADMIN", HanhDong = "KHOA_TEM", DoiTuong = "TEM_XAC_THUC", DoiTuongId = sl29.MaTem, IpHash = localIpHash, ChiTiet = $"Khóa tem SL2610-01 #29 ({sl29.MaTem}).", ThoiGian = now.AddDays(-5) }
         );
 
         await _db.SaveChangesAsync(cancellationToken);
-        _logger.LogInformation("DemoDataSeeder: đã khởi tạo thành công toàn bộ dữ liệu mẫu VeriTag ({TagCount} tem).", allTags.Count);
+        _logger.LogInformation("DemoDataSeeder: đã khởi tạo thành công bộ CSDL chuẩn 100 tem (4 sản phẩm, 4 lô, 20 tem câu chuyện).");
 
-        await WriteDemoGuideAsync(cancellationToken);
+        await WriteDemoGuideFromDbAsync(cancellationToken);
     }
 
-    private async Task EnrichExistingDemoProductsAsync(CancellationToken cancellationToken)
+    private async Task WriteDemoGuideFromDbAsync(CancellationToken cancellationToken)
     {
-        var demoEans = new[] { "8936012340011", "8936012340028", "8936056780035", "8936056780042" };
-        var products = await _db.SanPhams
-            .Where(p => demoEans.Contains(p.MaVachEan13))
+        var tags = await _db.TemXacThucs
+            .AsNoTracking()
+            .Include(t => t.LoSanPham)
+                .ThenInclude(l => l.SanPham)
+            .Include(t => t.LoSanPham)
+                .ThenInclude(l => l.DoanhNghiep)
+            .OrderBy(t => t.LoId)
+            .ThenBy(t => t.SoSeriTrongLo)
             .ToListAsync(cancellationToken);
 
-        var changed = false;
-        foreach (var p in products)
-        {
-            var before = (p.DanhMuc, p.QuyCach, p.ThanhPhan, p.HuongDanSuDung, p.BaoQuan, p.TieuChuanApDung, p.SoCongBo, p.NhanBietThatGia, p.AnhUrl, p.ChungNhanUrl);
-            ApplyRichDemoProductSpecs(p, onlyIfMissing: true);
-            var after = (p.DanhMuc, p.QuyCach, p.ThanhPhan, p.HuongDanSuDung, p.BaoQuan, p.TieuChuanApDung, p.SoCongBo, p.NhanBietThatGia, p.AnhUrl, p.ChungNhanUrl);
-            if (!Equals(before, after))
-            {
-                changed = true;
-            }
-        }
-
-        if (changed)
-        {
-            await _db.SaveChangesAsync(cancellationToken);
-        }
-    }
-
-    private static void ApplyRichDemoProductSpecs(SanPham sp, bool onlyIfMissing = false)
-    {
-        string Set(string? current, string value, bool forceReplaceOldPath = false)
-        {
-            if (!onlyIfMissing || string.IsNullOrWhiteSpace(current))
-                return value;
-            if (forceReplaceOldPath && (current.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase) || current.StartsWith("/docs/", StringComparison.OrdinalIgnoreCase)))
-                return value;
-            return current;
-        }
-
-        switch (sp.MaVachEan13)
-        {
-            case "8936012340011": // Sơn nội thất 18L
-                sp.AnhUrl = Set(sp.AnhUrl, "/images/products/son-18l.svg", forceReplaceOldPath: true);
-                sp.ChungNhanUrl = Set(sp.ChungNhanUrl, "/images/certs/giay-chung-nhan-kiem-dinh.svg", forceReplaceOldPath: true);
-                sp.DanhMuc = Set(sp.DanhMuc, "Sơn & Vật liệu");
-                sp.QuyCach = Set(sp.QuyCach, "Thùng nhựa nguyên sinh 18 lít (≈ 22,5 kg) · Phủ 12–14 m²/lít/lớp");
-                sp.ThanhPhan = Set(sp.ThanhPhan, "Nhựa Acrylic tinh khiết gốc nước (45%), bột khoáng mịn Titan Dioxide, phụ gia kháng khuẩn, hàm lượng VOC cực thấp (< 15 g/L), không chì và không thủy ngân.");
-                sp.HuongDanSuDung = Set(sp.HuongDanSuDung, "Làm sạch và xử lý chống ẩm bề mặt tường (độ ẩm < 16%). Khuấy đều thùng sơn trước khi thi công; pha loãng tối đa 5–10% nước sạch. Sơn 2 lớp cách nhau 2–3 giờ bằng con lăn hoặc súng phun.");
-                sp.BaoQuan = Set(sp.BaoQuan, "Đậy kín nắp thùng ngay sau khi dùng, để nơi khô mát 10–35°C, tránh nắng trực tiếp và xa tầm tay trẻ em.");
-                sp.TieuChuanApDung = Set(sp.TieuChuanApDung, "QCVN 16:2023/BXD · ISO 9001:2015 · ISO 14001:2015");
-                sp.SoCongBo = Set(sp.SoCongBo, "HQ-VX-2026/018-BXD");
-                sp.NhanBietThatGia = Set(sp.NhanBietThatGia,
-                    "Nắp thùng có đai niêm phong nhựa đúc liền, chưa bị cạy gãy khớp.\n" +
-                    "Logo Việt Xanh Paint in sắc nét, mã lô và NSX phun laser chìm gần miệng thùng.\n" +
-                    "Tem chống giả VeriTag dán vắt ngang nắp thùng có lớp nhũ bạc cào lấy PIN 6 số.\n" +
-                    "Sơn thật có mùi nhẹ dễ chịu, kết cấu sánh mịn đồng nhất, không vón cục hay tách nước bất thường.");
-                break;
-
-            case "8936012340028": // Nước tinh khiết 500ml
-                sp.AnhUrl = Set(sp.AnhUrl, "/images/products/nuoc-500ml.svg", forceReplaceOldPath: true);
-                sp.ChungNhanUrl = Set(sp.ChungNhanUrl, "/images/certs/giay-chung-nhan-kiem-dinh.svg", forceReplaceOldPath: true);
-                sp.DanhMuc = Set(sp.DanhMuc, "Đồ uống");
-                sp.QuyCach = Set(sp.QuyCach, "Chai PET nguyên sinh 500ml · Thùng 24 chai");
-                sp.ThanhPhan = Set(sp.ThanhPhan, "100% nước tinh khiết khai thác từ nguồn ngầm sâu, lọc thẩm thấu ngược RO 7 cấp và tiệt trùng bằng tia UV & Ozone. TDS < 10 mg/L, pH 6.8–7.4, không chứa tạp chất và kim loại nặng.");
-                sp.HuongDanSuDung = Set(sp.HuongDanSuDung, "Dùng uống trực tiếp hằng ngày, ngon hơn khi ướp lạnh ở 8–12°C. Nên sử dụng hết trong vòng 24 giờ sau khi mở nắp để giữ độ tinh khiết tốt nhất.");
-                sp.BaoQuan = Set(sp.BaoQuan, "Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng mặt trời trực tiếp và tránh đặt gần hóa chất có mùi mạnh.");
-                sp.TieuChuanApDung = Set(sp.TieuChuanApDung, "ISO 22000:2018 · HACCP · QCVN 6-1:2010/BYT");
-                sp.SoCongBo = Set(sp.SoCongBo, "02/VIETXANH-AQUA/2026");
-                sp.NhanBietThatGia = Set(sp.NhanBietThatGia,
-                    "Vòng khóa nắp chai còn nguyên vẹn, khi vặn mở nghe tiếng tách rõ ràng.\n" +
-                    "Ngày sản xuất và Hạn sử dụng in laser sắc nét trên cổ chai, trùng khớp dữ liệu lô trên VeriTag.\n" +
-                    "Chai nhựa PET trong suốt, cứng cáp, không có cặn lắng hay mùi nhựa lạ.\n" +
-                    "Tem VeriTag trên cổ/thân chai có mã VT... riêng biệt; quét lần đầu hiển thị màu xanh chính hãng.");
-                break;
-
-            case "8936056780035": // Mật ong hoa rừng 500ml
-                sp.AnhUrl = Set(sp.AnhUrl, "/images/products/mat-ong-500ml.svg", forceReplaceOldPath: true);
-                sp.ChungNhanUrl = Set(sp.ChungNhanUrl, "/images/certs/giay-chung-nhan-kiem-dinh.svg", forceReplaceOldPath: true);
-                sp.DanhMuc = Set(sp.DanhMuc, "Thực phẩm");
-                sp.QuyCach = Set(sp.QuyCach, "Chai thủy tinh thực phẩm 500ml (≈ 680g) · Hộp giấy 1 chai");
-                sp.ThanhPhan = Set(sp.ThanhPhan, "100% mật ong hoa rừng tự nhiên thu hoạch tại vùng cao nguyên Đắk Lắk. Không pha đường tinh luyện, không chất bảo quản, độ ẩm tiêu chuẩn < 20%, giàu enzyme và khoáng chất tự nhiên.");
-                sp.HuongDanSuDung = Set(sp.HuongDanSuDung, "Pha 1–2 muỗng cà phê mật ong với 150ml nước ấm (40–50°C), có thể kết hợp chanh tươi hoặc gừng uống buổi sáng. Không dùng nước sôi > 70°C để tránh mất enzyme; không dùng cho trẻ dưới 1 tuổi.");
-                sp.BaoQuan = Set(sp.BaoQuan, "Đậy kín nắp sau khi sử dụng, để nơi thoáng mát ở nhiệt độ phòng (20–30°C), tránh ánh nắng trực tiếp. Không cần để ngăn mát tủ lạnh để hạn chế kết tinh đường tự nhiên.");
-                sp.TieuChuanApDung = Set(sp.TieuChuanApDung, "TCVN 12605:2019 · ISO 22000:2018 · ATTP Quốc gia");
-                sp.SoCongBo = Set(sp.SoCongBo, "15/ANTAM-FARM/2026");
-                sp.NhanBietThatGia = Set(sp.NhanBietThatGia,
-                    "Màng co niêm phong cổ chai thủy tinh in logo An Tâm Farm còn nguyên vẹn.\n" +
-                    "Mật ong có màu vàng hổ phách tự nhiên, hương hoa rừng thanh nhẹ, vị ngọt dịu không gắt cổ.\n" +
-                    "Khi nhỏ 1 giọt mật vào cốc nước lọc, giọt mật chìm xuống đáy và giữ khối tròn trước khi tan chậm.\n" +
-                    "Kiểm tra trạng thái lô trên VeriTag để chắc chắn sản phẩm không thuộc lô cảnh báo thu hồi.");
-                break;
-
-            case "8936056780042": // Nồi cơm điện tử 1,8L
-                sp.AnhUrl = Set(sp.AnhUrl, "/images/products/noi-com-18l.svg", forceReplaceOldPath: true);
-                sp.ChungNhanUrl = Set(sp.ChungNhanUrl, "/images/certs/giay-chung-nhan-kiem-dinh.svg", forceReplaceOldPath: true);
-                sp.DanhMuc = Set(sp.DanhMuc, "Điện gia dụng");
-                sp.QuyCach = Set(sp.QuyCach, "Dung tích 1,8 lít (4–6 người ăn) · Công suất 1.200W · Điện áp 220V~/50Hz");
-                sp.ThanhPhan = Set(sp.ThanhPhan, "Công nghệ nấu cao tần IH 3D, lòng nồi hợp kim nhôm dày 3,2mm phủ chống dính gốm 5 lớp không chứa PFOA, van thoát hơi thông minh tháo rời, bảng điều khiển cảm ứng LED tiếng Việt gồm 10 chế độ nấu.");
-                sp.HuongDanSuDung = Set(sp.HuongDanSuDung, "Vo gạo trong tô riêng rồi cho vào lòng nồi, lau khô mặt ngoài đáy nồi trước khi đặt vào mâm từ. Chọn chế độ nấu phù hợp và nhấn Bắt đầu. Vệ sinh van hơi và gioăng nắp sau mỗi 3–5 lần nấu.");
-                sp.BaoQuan = Set(sp.BaoQuan, "Đặt nồi trên mặt phẳng khô ráo, cách tường tối thiểu 15cm khi hoạt động. Không nhúng thân nồi vào nước, không dùng búi sắt chà sát lớp chống dính lòng nồi.");
-                sp.TieuChuanApDung = Set(sp.TieuChuanApDung, "QCVN 4:2009/BKHCN (Dấu hợp quy CR) · TCVN 5699-2-15 · ISO 9001:2015");
-                sp.SoCongBo = Set(sp.SoCongBo, "CR-AT-2026-08914");
-                sp.NhanBietThatGia = Set(sp.NhanBietThatGia,
-                    "Thân máy có dán dấu hợp quy CR và tem thông số kỹ thuật trùng khớp mã EAN-13 trên vỏ hộp.\n" +
-                    "Lòng nồi dày nặng tay, bề mặt phủ chống dính mịn đều, khắc vạch mực nước rõ nét bằng laser.\n" +
-                    "Tem bảo hành điện tử VeriTag dán cạnh bảng thông số hỗ trợ kích hoạt bảo hành 12 tháng chính hãng.\n" +
-                    "Phụ kiện chuẩn đi kèm gồm muỗng xới cơm, cốc đong, xửng hấp inox và dây nguồn có tem kiểm định.");
-                break;
-        }
-    }
-
-    private async Task WriteDemoGuideAsync(CancellationToken cancellationToken)
-    {
         var repoRoot = FindRepoRoot(_environment.ContentRootPath);
         var dbDir = Path.Combine(repoRoot, "database");
         Directory.CreateDirectory(dbDir);
         var targetPath = Path.Combine(dbDir, "demo-accounts-and-pins.md");
 
         var sb = new StringBuilder();
-        sb.AppendLine("# Bảng tra cứu tài khoản & mã tem Demo (Môi trường Development)");
+        sb.AppendLine("# Bảng tra cứu tài khoản & 100 mã tem Demo VeriTag (Môi trường Development)");
         sb.AppendLine();
         sb.AppendLine($"> **Mật khẩu dùng chung cho tất cả tài khoản demo:** `{DevPassword}`");
         sb.AppendLine("> **Lưu ý bảo mật:** Mã PIN lớp cào KHÔNG lưu bản rõ trong SQL Server (chỉ lưu `pin_salt` + `pin_hash` PBKDF2-SHA256 kèm pepper). File này chỉ phục vụ kiểm thử nội bộ ở môi trường Development.");
         sb.AppendLine();
-        sb.AppendLine("## 1. Danh sách tài khoản đăng nhập");
+        sb.AppendLine("## 1. Danh sách tài khoản đăng nhập (11 tài khoản · 8 đối tác)");
         sb.AppendLine();
-        sb.AppendLine("| Email | Vai trò | Loại đối tác / Ghi chú | Trạng thái duyệt |");
+        sb.AppendLine("| Email | Vai trò | Loại đối tác / Ghi chú | Trạng thái |");
         sb.AppendLine("|---|---|---|---|");
-        sb.AppendLine("| `admin@veritag.local` | `ADMIN` | Quản trị hệ thống VeriTag | Đang hoạt động |");
-        sb.AppendLine("| `dnsx1@veritag.local` | `DOI_TAC` | `DOANH_NGHIEP_SX` — Công ty CP Sơn & Nước Giải Khát Việt Xanh (Hà Nội) | Đã duyệt |");
-        sb.AppendLine("| `dnsx2@veritag.local` | `DOI_TAC` | `DOANH_NGHIEP_SX` — Công ty TNHH Nông Sản & Gia Dụng An Tâm (TP.HCM) | Đã duyệt |");
-        sb.AppendLine("| `npp1@veritag.local` | `DOI_TAC` | `NHA_PHAN_PHOI` — Công ty TNHH Phân Phối Tổng Hợp Bắc Nam (Hà Nội) | Đã duyệt |");
-        sb.AppendLine("| `daily.hn@veritag.local` | `DOI_TAC` | `DAI_LY_BAN_LE` — Cửa hàng Chính Hãng VeriMart Hà Nội (bán chính hãng) | Đã duyệt |");
-        sb.AppendLine("| `daily.hcm@veritag.local` | `DOI_TAC` | `DAI_LY_BAN_LE` — Đại lý Chính Hãng Sài Gòn Trust (bán chính hãng) | Đã duyệt |");
-        sb.AppendLine("| `doitac.choduyet@veritag.local` | `DOI_TAC` | `DAI_LY_BAN_LE` — Cửa hàng Gia Dụng Minh Phát Đà Nẵng | **Chờ duyệt** |");
-        sb.AppendLine("| `khach1@veritag.local` | `KHACH_HANG` | Trần Minh Quân — **145 điểm**, E-Voucher `VTVDEMO0001` (`CHUA_DUNG`), phiếu BH `BH-0127` (`DANG_XU_LY`) | Đang hoạt động |");
-        sb.AppendLine("| `khach2@veritag.local` | `KHACH_HANG` | Lê Thu Hà — 30 điểm | Đang hoạt động |");
+        sb.AppendLine("| `admin@veritag.local` | `ADMIN` | Quản trị viên trung tâm (`/admin.html`) | Hoạt động |");
+        sb.AppendLine("| `sonlam@veritag.local` | `DOI_TAC` | `DOANH_NGHIEP_SX` — Công ty CP Nông sản Sơn Lâm (`GROWTH_QR`, Lào Cai / Hà Nội) | Đã duyệt |");
+        sb.AppendLine("| `minhquang@veritag.local` | `DOI_TAC` | `DOANH_NGHIEP_SX` — Công ty TNHH Điện gia dụng Minh Quang (`DISTRIBUTION_QR`, Hà Nội) | Đã duyệt |");
+        sb.AppendLine("| `phuongnam@veritag.local` | `DOI_TAC` | `NHA_PHAN_PHOI` — Nhà phân phối Phương Nam (TP.HCM) | Đã duyệt |");
+        sb.AppendLine("| `saoviet@veritag.local` | `DOI_TAC` | `NHA_PHAN_PHOI` — Nhà phân phối Sao Việt (Hà Nội) | Đã duyệt |");
+        sb.AppendLine("| `taman@veritag.local` | `DOI_TAC` | `DAI_LY_BAN_LE` — Đại lý Tâm An (Hà Nội · Bán chính hãng) | Đã duyệt |");
+        sb.AppendLine("| `cantho@veritag.local` | `DOI_TAC` | `DAI_LY_BAN_LE` — Đại lý Miền Tây (Cần Thơ · Bán chính hãng) | Đã duyệt |");
+        sb.AppendLine("| `hoanglong@veritag.local` | `DOI_TAC` | `DAI_LY_BAN_LE` — Đại lý Hoàng Long (Hà Nội · Bán chính hãng) | Đã duyệt |");
+        sb.AppendLine("| `doitacmoi@veritag.local` | `DOI_TAC` | `DAI_LY_BAN_LE` — Cửa hàng Chính Hãng An Bình (Đà Nẵng) | **Chờ duyệt** |");
+        sb.AppendLine("| `khach1@veritag.local` | `KHACH_HANG` | Trần Minh Quân — **145 điểm**, E-Voucher `VTVDEMO0001` (`CHUA_DUNG`), phiếu BH `BH-0127` (`DANG_XU_LY`) | Hoạt động |");
+        sb.AppendLine("| `khach2@veritag.local` | `KHACH_HANG` | Lê Thu Hà — **0 điểm** (test tích điểm mới) | Hoạt động |");
         sb.AppendLine();
-        sb.AppendLine("## 2. 10 Mã tem câu chuyện riêng & Mã PIN lớp cào");
+
+        var stories = tags.Where(t => !string.IsNullOrWhiteSpace(t.GhiChuDemo)).ToList();
+        sb.AppendLine($"## 2. Danh sách {stories.Count} tem có câu chuyện riêng");
         sb.AppendLine();
-        sb.AppendLine("| STT | Mã tem | Mã PIN 6 số | Sản phẩm / Lô | Trạng thái tem | Kịch bản demo |");
-        sb.AppendLine("|---|---|---|---|---|---|");
-        sb.AppendLine("| 1 | `VTDEMO0001` | `123456` | Nước tinh khiết 500ml (`LO-NUOC-2026-01`) | `BINH_THUONG` | Hàng thật chưa ai quét (dùng để dán chai nước thật demo lần đầu) |");
-        sb.AppendLine("| 2 | `VTDEMO0002` | `234567` | Nước tinh khiết 500ml (`LO-NUOC-2026-01`) | `DA_BAN` | Đã bán, quét 2 lần qua 4 cấp chuỗi cung ứng (trạng thái Nghi ngờ + cảnh báo `NHAN_BAN_TEM`) |");
-        sb.AppendLine("| 3 | `VTDEMO0003` | `345678` | Nồi cơm điện tử 1,8L (`LO-NOICOM-2026-01`) | `DA_BAN` | Đã bán, bảo hành đã có người mua (`khach1`, `090****099`) + yêu cầu bảo hành `BH-0127` đang xử lý |");
-        sb.AppendLine("| 4 | `VTDEMO0004` | `456789` | Nồi cơm điện tử 1,8L (`LO-NOICOM-2026-01`) | `DA_BAN` | Đã bán, bảo hành **chưa có người mua** (nhập mã bí mật để khách tự kích hoạt) |");
-        sb.AppendLine("| 5 | `VTDEMO0005` | `567890` | Sơn nội thất 18L (`LO-SON-2026-01`) | `BINH_THUONG` | Thùng `THUNG-SON-01` bị trả lại nhà phân phối (`PGN-2026-0003`) |");
-        sb.AppendLine("| 6 | `VTDEMO0006` | `678901` | Sơn nội thất 18L (`LO-SON-2026-01`) | `BINH_THUONG` | Có lần giao hàng báo sai lệch (`PGN-2026-0004`) kèm cảnh báo gian lận `SAI_LECH_GIAO_NHAN` |");
-        sb.AppendLine("| 7 | `VTDEMO0007` | `789012` | Nồi cơm điện tử 1,8L (`LO-NOICOM-2026-01`) | `BINH_THUONG` | Thùng `THUNG-NOICOM-02` đang chờ đại lý Sài Gòn Trust xác nhận nhận hàng (`PGN-2026-0005`) |");
-        sb.AppendLine("| 8 | `VTDEMO0008` | `890123` | Nước tinh khiết 500ml (`LO-NUOC-2026-01`) | `BINH_THUONG` | Tờ 2 (`TO-NUOC-01B`), còn tồn ở kho nhà phân phối Bắc Nam |");
-        sb.AppendLine("| 9 | `VTDEMO0009` | `901234` | Sơn nội thất 18L (`LO-SON-2026-01`) | `BI_KHOA` | Tem đã bị Admin khóa (`LENH_KHOA_MO_MA`) |");
-        sb.AppendLine("| 10 | `VTDEMO0010` | `012345` | Mật ong hoa rừng 500ml (`LO-MATONG-2026-01`) | `THU_HOI` | Tem thuộc lô bị thu hồi khẩn cấp (`THU_HOI`) |");
+        sb.AppendLine("| STT | Mã tem | Sản phẩm | Lô | Số | Mã bí mật (Dev) | Trạng thái | Điểm nổi bật / Kịch bản |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|");
+        var idx = 1;
+        foreach (var t in stories)
+        {
+            var pin = FormatPinGrouped(ComputeDeterministicDemoPin(t.LoSanPham.SoLo, t.SoSeriTrongLo));
+            sb.AppendLine($"| {idx++} | `{t.MaTem}` | {t.LoSanPham.SanPham.TenSanPham} | `{t.LoSanPham.SoLo}` | #{t.SoSeriTrongLo} | `{pin}` | `{t.TrangThai}` | {t.GhiChuDemo} |");
+        }
         sb.AppendLine();
-        sb.AppendLine("## 3. Mã E-Voucher & Phiếu nghiệp vụ demo khác");
+
+        sb.AppendLine($"## 3. Toàn bộ {tags.Count} mã tem & PIN theo 4 lô hàng");
         sb.AppendLine();
-        sb.AppendLine("- **E-Voucher 1 lần:** `VTVDEMO0001` — thuộc `khach1@veritag.local`, quà `Voucher mua sắm chính hãng 50.000đ`, trạng thái `CHUA_DUNG`.");
-        sb.AppendLine("- **Phiếu yêu cầu bảo hành:** `BH-0127` — tem `VTDEMO0003`, trạng thái `DANG_XU_LY`.");
-        sb.AppendLine("- **Ticket phản ánh:** `TK-1001` — tem `VTDEMO0002`, loại `NGHI_HANG_GIA`, trạng thái `DANG_XAC_MINH`.");
-        sb.AppendLine("- **Đơn đặt mua chuyển tiếp:** `DCM-2026-0001` — sản phẩm Nồi cơm điện tử 1,8L tại VeriMart Hà Nội, 4 số cuối SĐT `4099`.");
+        foreach (var grp in tags.GroupBy(t => t.LoSanPham.SoLo))
+        {
+            var first = grp.First().LoSanPham;
+            sb.AppendLine($"### Lô `{first.SoLo}` — {first.SanPham.TenSanPham} ({grp.Count()} tem · NSX {first.NgaySanXuat:dd/MM/yyyy} · HSD {first.HanSuDung:dd/MM/yyyy})");
+            sb.AppendLine();
+            sb.AppendLine("| Số | Mã tem | Mã bí mật | Trạng thái | Lượt quét | Ghi chú câu chuyện |");
+            sb.AppendLine("|---|---|---|---|---|---|");
+            foreach (var t in grp)
+            {
+                var pin = FormatPinGrouped(ComputeDeterministicDemoPin(first.SoLo, t.SoSeriTrongLo));
+                var note = string.IsNullOrWhiteSpace(t.GhiChuDemo) ? "Hàng chuẩn sẵn sàng quét lần đầu" : $"**★ {t.GhiChuDemo}**";
+                sb.AppendLine($"| #{t.SoSeriTrongLo} | `{t.MaTem}` | `{pin}` | `{t.TrangThai}` | {t.SoLuotQuet} | {note} |");
+            }
+            sb.AppendLine();
+        }
 
         await File.WriteAllTextAsync(targetPath, sb.ToString(), new UTF8Encoding(false), cancellationToken);
     }

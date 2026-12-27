@@ -393,8 +393,8 @@
         const recSel = VeriTag.el("select", { class: "vt-select", required: true },
             counterparties.map((c) => VeriTag.el("option", { value: c.id, text: c.tenDonVi + " (" + c.loaiDoiTac + " — " + c.tinhThanh + ")" }))
         );
-        const pkgInput = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "VD: THUNG-NOICOM-02, TO-NUOC-01B (cách nhau dấu phẩy)" });
-        const tagInput = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "VD: VTDEMO0008 (cách nhau dấu phẩy)" });
+        const pkgInput = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "VD: THUNG-SL2610-01-4, TO-TS2610-02-2 (cách nhau dấu phẩy)" });
+        const tagInput = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "VD: VTSZU7PN28 (cách nhau dấu phẩy)" });
         const noteInput = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "Ghi chú bàn giao..." });
 
         const createForm = VeriTag.el("form", {
