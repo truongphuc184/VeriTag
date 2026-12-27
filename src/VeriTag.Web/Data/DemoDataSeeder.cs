@@ -40,7 +40,8 @@ public sealed class DemoDataSeeder
         var alreadySeeded = await _db.TaiKhoans.AnyAsync(x => x.Email == "admin@veritag.local", cancellationToken);
         if (alreadySeeded)
         {
-            _logger.LogInformation("DemoDataSeeder: dữ liệu demo đã tồn tại, bỏ qua bước chèn trùng.");
+            await EnrichExistingDemoProductsAsync(cancellationToken);
+            _logger.LogInformation("DemoDataSeeder: dữ liệu demo đã tồn tại, đã đồng bộ đầy đủ thông số sản phẩm chi tiết.");
             await WriteDemoGuideAsync(cancellationToken);
             return;
         }
@@ -270,7 +271,7 @@ public sealed class DemoDataSeeder
         _db.DoiTacs.AddRange(dnsx1, dnsx2, npp1, dailyHn, dailyHcm, pendingPartner);
         await _db.SaveChangesAsync(cancellationToken);
 
-        // 3. Sản phẩm (4 sản phẩm chuẩn)
+        // 3. Sản phẩm (4 sản phẩm chuẩn kèm thông số chi tiết & ảnh nội bộ)
         var spSon = new SanPham
         {
             DoanhNghiepId = dnsx1.Id,
@@ -282,11 +283,10 @@ public sealed class DemoDataSeeder
             GiaThamKhao = 1_850_000m,
             SoThangBaoHanh = 0,
             DiemThuong = 30,
-            AnhUrl = "/assets/products/son-18l.png",
             MoTa = "Sơn nước nội thất cao cấp ít mùi, chống bám bẩn, đạt tiêu chuẩn QCVN 16:2023/BXD.",
-            ChungNhanUrl = "/docs/certs/vietxanh-son-iso9001.pdf",
             NgayTao = now.AddDays(-40)
         };
+        ApplyRichDemoProductSpecs(spSon);
 
         var spNuoc = new SanPham
         {
@@ -299,11 +299,10 @@ public sealed class DemoDataSeeder
             GiaThamKhao = 10_000m,
             SoThangBaoHanh = 0,
             DiemThuong = 10,
-            AnhUrl = "/assets/products/nuoc-500ml.png",
             MoTa = "Nước tinh khiết đóng chai lọc RO 7 cấp, tiệt trùng UV & Ozone, phù hợp dán tem demo thực tế.",
-            ChungNhanUrl = "/docs/certs/vietxanh-nuoc-haccp.pdf",
             NgayTao = now.AddDays(-40)
         };
+        ApplyRichDemoProductSpecs(spNuoc);
 
         var spMatOng = new SanPham
         {
@@ -316,11 +315,10 @@ public sealed class DemoDataSeeder
             GiaThamKhao = 280_000m,
             SoThangBaoHanh = 0,
             DiemThuong = 20,
-            AnhUrl = "/assets/products/mat-ong-500ml.png",
             MoTa = "Mật ong hoa rừng nguyên chất khai thác tự nhiên, kiểm định VSATTP từng lô.",
-            ChungNhanUrl = "/docs/certs/antam-matong-vsattp.pdf",
             NgayTao = now.AddDays(-38)
         };
+        ApplyRichDemoProductSpecs(spMatOng);
 
         var spNoiCom = new SanPham
         {
@@ -333,11 +331,10 @@ public sealed class DemoDataSeeder
             GiaThamKhao = 2_490_000m,
             SoThangBaoHanh = 12,
             DiemThuong = 50,
-            AnhUrl = "/assets/products/noi-com-18l.png",
             MoTa = "Nồi cơm điện tử cao tần lòng niêu chống dính 5 lớp, bảo hành điện tử chính hãng 12 tháng qua VeriTag.",
-            ChungNhanUrl = "/docs/certs/antam-noicom-cr.pdf",
             NgayTao = now.AddDays(-38)
         };
+        ApplyRichDemoProductSpecs(spNoiCom);
 
         _db.SanPhams.AddRange(spSon, spNuoc, spMatOng, spNoiCom);
         await _db.SaveChangesAsync(cancellationToken);
@@ -1141,6 +1138,114 @@ public sealed class DemoDataSeeder
         _logger.LogInformation("DemoDataSeeder: đã khởi tạo thành công toàn bộ dữ liệu mẫu VeriTag ({TagCount} tem).", allTags.Count);
 
         await WriteDemoGuideAsync(cancellationToken);
+    }
+
+    private async Task EnrichExistingDemoProductsAsync(CancellationToken cancellationToken)
+    {
+        var demoEans = new[] { "8936012340011", "8936012340028", "8936056780035", "8936056780042" };
+        var products = await _db.SanPhams
+            .Where(p => demoEans.Contains(p.MaVachEan13))
+            .ToListAsync(cancellationToken);
+
+        var changed = false;
+        foreach (var p in products)
+        {
+            var before = (p.DanhMuc, p.QuyCach, p.ThanhPhan, p.HuongDanSuDung, p.BaoQuan, p.TieuChuanApDung, p.SoCongBo, p.NhanBietThatGia, p.AnhUrl, p.ChungNhanUrl);
+            ApplyRichDemoProductSpecs(p, onlyIfMissing: true);
+            var after = (p.DanhMuc, p.QuyCach, p.ThanhPhan, p.HuongDanSuDung, p.BaoQuan, p.TieuChuanApDung, p.SoCongBo, p.NhanBietThatGia, p.AnhUrl, p.ChungNhanUrl);
+            if (!Equals(before, after))
+            {
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private static void ApplyRichDemoProductSpecs(SanPham sp, bool onlyIfMissing = false)
+    {
+        string Set(string? current, string value, bool forceReplaceOldPath = false)
+        {
+            if (!onlyIfMissing || string.IsNullOrWhiteSpace(current))
+                return value;
+            if (forceReplaceOldPath && (current.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase) || current.StartsWith("/docs/", StringComparison.OrdinalIgnoreCase)))
+                return value;
+            return current;
+        }
+
+        switch (sp.MaVachEan13)
+        {
+            case "8936012340011": // Sơn nội thất 18L
+                sp.AnhUrl = Set(sp.AnhUrl, "/images/products/son-18l.svg", forceReplaceOldPath: true);
+                sp.ChungNhanUrl = Set(sp.ChungNhanUrl, "/images/certs/giay-chung-nhan-kiem-dinh.svg", forceReplaceOldPath: true);
+                sp.DanhMuc = Set(sp.DanhMuc, "Sơn & Vật liệu");
+                sp.QuyCach = Set(sp.QuyCach, "Thùng nhựa nguyên sinh 18 lít (≈ 22,5 kg) · Phủ 12–14 m²/lít/lớp");
+                sp.ThanhPhan = Set(sp.ThanhPhan, "Nhựa Acrylic tinh khiết gốc nước (45%), bột khoáng mịn Titan Dioxide, phụ gia kháng khuẩn, hàm lượng VOC cực thấp (< 15 g/L), không chì và không thủy ngân.");
+                sp.HuongDanSuDung = Set(sp.HuongDanSuDung, "Làm sạch và xử lý chống ẩm bề mặt tường (độ ẩm < 16%). Khuấy đều thùng sơn trước khi thi công; pha loãng tối đa 5–10% nước sạch. Sơn 2 lớp cách nhau 2–3 giờ bằng con lăn hoặc súng phun.");
+                sp.BaoQuan = Set(sp.BaoQuan, "Đậy kín nắp thùng ngay sau khi dùng, để nơi khô mát 10–35°C, tránh nắng trực tiếp và xa tầm tay trẻ em.");
+                sp.TieuChuanApDung = Set(sp.TieuChuanApDung, "QCVN 16:2023/BXD · ISO 9001:2015 · ISO 14001:2015");
+                sp.SoCongBo = Set(sp.SoCongBo, "HQ-VX-2026/018-BXD");
+                sp.NhanBietThatGia = Set(sp.NhanBietThatGia,
+                    "Nắp thùng có đai niêm phong nhựa đúc liền, chưa bị cạy gãy khớp.\n" +
+                    "Logo Việt Xanh Paint in sắc nét, mã lô và NSX phun laser chìm gần miệng thùng.\n" +
+                    "Tem chống giả VeriTag dán vắt ngang nắp thùng có lớp nhũ bạc cào lấy PIN 6 số.\n" +
+                    "Sơn thật có mùi nhẹ dễ chịu, kết cấu sánh mịn đồng nhất, không vón cục hay tách nước bất thường.");
+                break;
+
+            case "8936012340028": // Nước tinh khiết 500ml
+                sp.AnhUrl = Set(sp.AnhUrl, "/images/products/nuoc-500ml.svg", forceReplaceOldPath: true);
+                sp.ChungNhanUrl = Set(sp.ChungNhanUrl, "/images/certs/giay-chung-nhan-kiem-dinh.svg", forceReplaceOldPath: true);
+                sp.DanhMuc = Set(sp.DanhMuc, "Đồ uống");
+                sp.QuyCach = Set(sp.QuyCach, "Chai PET nguyên sinh 500ml · Thùng 24 chai");
+                sp.ThanhPhan = Set(sp.ThanhPhan, "100% nước tinh khiết khai thác từ nguồn ngầm sâu, lọc thẩm thấu ngược RO 7 cấp và tiệt trùng bằng tia UV & Ozone. TDS < 10 mg/L, pH 6.8–7.4, không chứa tạp chất và kim loại nặng.");
+                sp.HuongDanSuDung = Set(sp.HuongDanSuDung, "Dùng uống trực tiếp hằng ngày, ngon hơn khi ướp lạnh ở 8–12°C. Nên sử dụng hết trong vòng 24 giờ sau khi mở nắp để giữ độ tinh khiết tốt nhất.");
+                sp.BaoQuan = Set(sp.BaoQuan, "Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng mặt trời trực tiếp và tránh đặt gần hóa chất có mùi mạnh.");
+                sp.TieuChuanApDung = Set(sp.TieuChuanApDung, "ISO 22000:2018 · HACCP · QCVN 6-1:2010/BYT");
+                sp.SoCongBo = Set(sp.SoCongBo, "02/VIETXANH-AQUA/2026");
+                sp.NhanBietThatGia = Set(sp.NhanBietThatGia,
+                    "Vòng khóa nắp chai còn nguyên vẹn, khi vặn mở nghe tiếng tách rõ ràng.\n" +
+                    "Ngày sản xuất và Hạn sử dụng in laser sắc nét trên cổ chai, trùng khớp dữ liệu lô trên VeriTag.\n" +
+                    "Chai nhựa PET trong suốt, cứng cáp, không có cặn lắng hay mùi nhựa lạ.\n" +
+                    "Tem VeriTag trên cổ/thân chai có mã VT... riêng biệt; quét lần đầu hiển thị màu xanh chính hãng.");
+                break;
+
+            case "8936056780035": // Mật ong hoa rừng 500ml
+                sp.AnhUrl = Set(sp.AnhUrl, "/images/products/mat-ong-500ml.svg", forceReplaceOldPath: true);
+                sp.ChungNhanUrl = Set(sp.ChungNhanUrl, "/images/certs/giay-chung-nhan-kiem-dinh.svg", forceReplaceOldPath: true);
+                sp.DanhMuc = Set(sp.DanhMuc, "Thực phẩm");
+                sp.QuyCach = Set(sp.QuyCach, "Chai thủy tinh thực phẩm 500ml (≈ 680g) · Hộp giấy 1 chai");
+                sp.ThanhPhan = Set(sp.ThanhPhan, "100% mật ong hoa rừng tự nhiên thu hoạch tại vùng cao nguyên Đắk Lắk. Không pha đường tinh luyện, không chất bảo quản, độ ẩm tiêu chuẩn < 20%, giàu enzyme và khoáng chất tự nhiên.");
+                sp.HuongDanSuDung = Set(sp.HuongDanSuDung, "Pha 1–2 muỗng cà phê mật ong với 150ml nước ấm (40–50°C), có thể kết hợp chanh tươi hoặc gừng uống buổi sáng. Không dùng nước sôi > 70°C để tránh mất enzyme; không dùng cho trẻ dưới 1 tuổi.");
+                sp.BaoQuan = Set(sp.BaoQuan, "Đậy kín nắp sau khi sử dụng, để nơi thoáng mát ở nhiệt độ phòng (20–30°C), tránh ánh nắng trực tiếp. Không cần để ngăn mát tủ lạnh để hạn chế kết tinh đường tự nhiên.");
+                sp.TieuChuanApDung = Set(sp.TieuChuanApDung, "TCVN 12605:2019 · ISO 22000:2018 · ATTP Quốc gia");
+                sp.SoCongBo = Set(sp.SoCongBo, "15/ANTAM-FARM/2026");
+                sp.NhanBietThatGia = Set(sp.NhanBietThatGia,
+                    "Màng co niêm phong cổ chai thủy tinh in logo An Tâm Farm còn nguyên vẹn.\n" +
+                    "Mật ong có màu vàng hổ phách tự nhiên, hương hoa rừng thanh nhẹ, vị ngọt dịu không gắt cổ.\n" +
+                    "Khi nhỏ 1 giọt mật vào cốc nước lọc, giọt mật chìm xuống đáy và giữ khối tròn trước khi tan chậm.\n" +
+                    "Kiểm tra trạng thái lô trên VeriTag để chắc chắn sản phẩm không thuộc lô cảnh báo thu hồi.");
+                break;
+
+            case "8936056780042": // Nồi cơm điện tử 1,8L
+                sp.AnhUrl = Set(sp.AnhUrl, "/images/products/noi-com-18l.svg", forceReplaceOldPath: true);
+                sp.ChungNhanUrl = Set(sp.ChungNhanUrl, "/images/certs/giay-chung-nhan-kiem-dinh.svg", forceReplaceOldPath: true);
+                sp.DanhMuc = Set(sp.DanhMuc, "Điện gia dụng");
+                sp.QuyCach = Set(sp.QuyCach, "Dung tích 1,8 lít (4–6 người ăn) · Công suất 1.200W · Điện áp 220V~/50Hz");
+                sp.ThanhPhan = Set(sp.ThanhPhan, "Công nghệ nấu cao tần IH 3D, lòng nồi hợp kim nhôm dày 3,2mm phủ chống dính gốm 5 lớp không chứa PFOA, van thoát hơi thông minh tháo rời, bảng điều khiển cảm ứng LED tiếng Việt gồm 10 chế độ nấu.");
+                sp.HuongDanSuDung = Set(sp.HuongDanSuDung, "Vo gạo trong tô riêng rồi cho vào lòng nồi, lau khô mặt ngoài đáy nồi trước khi đặt vào mâm từ. Chọn chế độ nấu phù hợp và nhấn Bắt đầu. Vệ sinh van hơi và gioăng nắp sau mỗi 3–5 lần nấu.");
+                sp.BaoQuan = Set(sp.BaoQuan, "Đặt nồi trên mặt phẳng khô ráo, cách tường tối thiểu 15cm khi hoạt động. Không nhúng thân nồi vào nước, không dùng búi sắt chà sát lớp chống dính lòng nồi.");
+                sp.TieuChuanApDung = Set(sp.TieuChuanApDung, "QCVN 4:2009/BKHCN (Dấu hợp quy CR) · TCVN 5699-2-15 · ISO 9001:2015");
+                sp.SoCongBo = Set(sp.SoCongBo, "CR-AT-2026-08914");
+                sp.NhanBietThatGia = Set(sp.NhanBietThatGia,
+                    "Thân máy có dán dấu hợp quy CR và tem thông số kỹ thuật trùng khớp mã EAN-13 trên vỏ hộp.\n" +
+                    "Lòng nồi dày nặng tay, bề mặt phủ chống dính mịn đều, khắc vạch mực nước rõ nét bằng laser.\n" +
+                    "Tem bảo hành điện tử VeriTag dán cạnh bảng thông số hỗ trợ kích hoạt bảo hành 12 tháng chính hãng.\n" +
+                    "Phụ kiện chuẩn đi kèm gồm muỗng xới cơm, cốc đong, xửng hấp inox và dây nguồn có tem kiểm định.");
+                break;
+        }
     }
 
     private async Task WriteDemoGuideAsync(CancellationToken cancellationToken)

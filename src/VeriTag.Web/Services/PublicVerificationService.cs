@@ -205,7 +205,11 @@ public sealed class PublicVerificationService
             SanPham: new ScanProductDto(
                 sp.Id, sp.TenSanPham, sp.ThuongHieu, sp.XuatXu, sp.DonViTinh,
                 sp.MaVachEan13, sp.GiaThamKhao, sp.SoThangBaoHanh, sp.DiemThuong,
-                sp.AnhUrl, sp.MoTa, sp.ChungNhanUrl, sp.DoanhNghiep.TenDonVi),
+                sp.AnhUrl, sp.MoTa, sp.ChungNhanUrl,
+                sp.DanhMuc, sp.QuyCach, sp.ThanhPhan, sp.HuongDanSuDung,
+                sp.BaoQuan, sp.TieuChuanApDung, sp.SoCongBo, sp.NhanBietThatGia,
+                sp.DoanhNghiep.TenDonVi, sp.DoanhNghiep.MaSoThue,
+                sp.DoanhNghiep.DiaChi, sp.DoanhNghiep.TinhThanh),
             Lo: new ScanBatchDto(
                 tag.LoSanPham.Id, tag.LoSanPham.SoLo,
                 tag.LoSanPham.NgaySanXuat, tag.LoSanPham.HanSuDung, tag.LoSanPham.TrangThai),

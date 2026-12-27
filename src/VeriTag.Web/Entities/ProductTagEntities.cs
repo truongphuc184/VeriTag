@@ -15,6 +15,14 @@ public class SanPham
     public string? AnhUrl { get; set; }
     public string? MoTa { get; set; }
     public string? ChungNhanUrl { get; set; }
+    public string? DanhMuc { get; set; }
+    public string? QuyCach { get; set; }
+    public string? ThanhPhan { get; set; }
+    public string? HuongDanSuDung { get; set; }
+    public string? BaoQuan { get; set; }
+    public string? TieuChuanApDung { get; set; }
+    public string? SoCongBo { get; set; }
+    public string? NhanBietThatGia { get; set; }
     public bool DangHoatDong { get; set; } = true;
     public DateTime NgayTao { get; set; } = DateTime.UtcNow;
 

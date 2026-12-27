@@ -12,12 +12,134 @@
     ).trim().toUpperCase();
 
     const heroCard = document.getElementById("scan-hero-card");
+    const detailsSection = document.getElementById("product-details-section");
+    const certBackdrop = document.getElementById("cert-modal-backdrop");
+    const certModalTitle = document.getElementById("cert-modal-title");
+    const certModalMeta = document.getElementById("cert-modal-meta");
+    const certModalImg = document.getElementById("cert-modal-img");
     const pinSection = document.getElementById("pin-section");
     const pinFeedback = document.getElementById("pin-feedback");
     const historySection = document.getElementById("lich-su");
     const warrantySection = document.getElementById("bao-hanh");
     const pointsSection = document.getElementById("tich-diem");
     const sellersSection = document.getElementById("mua-chinh-hang");
+
+    function closeCertModal() {
+        certBackdrop.classList.add("vt-hidden");
+    }
+
+    document.getElementById("btn-close-cert-modal").addEventListener("click", closeCertModal);
+    certBackdrop.addEventListener("click", (ev) => {
+        if (ev.target === certBackdrop) closeCertModal();
+    });
+
+    function openCertModal(sp) {
+        const safeUrl = (sp.chungNhanUrl && (sp.chungNhanUrl.startsWith("/") || sp.chungNhanUrl.startsWith("https://") || sp.chungNhanUrl.startsWith("http://")))
+            ? sp.chungNhanUrl
+            : "/images/certs/giay-chung-nhan-kiem-dinh.svg";
+        certModalTitle.textContent = "Hồ sơ chứng nhận — " + sp.tenSanPham;
+        certModalMeta.textContent =
+            "Số công bố: " + (sp.soCongBo || "Đang cập nhật") +
+            (sp.tieuChuanApDung ? (" • Tiêu chuẩn: " + sp.tieuChuanApDung) : "");
+        certModalImg.src = safeUrl;
+        certBackdrop.classList.remove("vt-hidden");
+    }
+
+    function buildAccordion(title, openByDefault, bodyNodes) {
+        const details = VeriTag.el("details", { class: "vt-accordion" });
+        if (openByDefault) details.open = true;
+        details.appendChild(VeriTag.el("summary", { text: title }));
+        details.appendChild(VeriTag.el("div", { class: "vt-accordion-body" }, bodyNodes));
+        return details;
+    }
+
+    function renderProductDetails(sp) {
+        VeriTag.clear(detailsSection);
+        const hasAny = sp.quyCach || sp.thanhPhan || sp.moTa || sp.huongDanSuDung || sp.baoQuan ||
+            sp.tieuChuanApDung || sp.soCongBo || sp.chungNhanUrl || sp.nhanBietThatGia;
+        if (!hasAny) return;
+
+        detailsSection.classList.remove("vt-hidden");
+
+        // 1. Quy cách & Thành phần / Thông số kỹ thuật
+        if (sp.quyCach || sp.thanhPhan || sp.moTa) {
+            const nodes = [];
+            if (sp.quyCach) {
+                nodes.push(VeriTag.el("div", { style: "margin-bottom:8px;" }, [
+                    VeriTag.el("strong", { style: "color:#0a2558;", text: "Quy cách đóng gói: " }),
+                    document.createTextNode(sp.quyCach)
+                ]));
+            }
+            if (sp.thanhPhan) {
+                nodes.push(VeriTag.el("div", { style: "margin-bottom:8px;" }, [
+                    VeriTag.el("strong", { style: "color:#0a2558;", text: "Thành phần / Thông số kỹ thuật: " }),
+                    document.createTextNode(sp.thanhPhan)
+                ]));
+            }
+            if (sp.moTa) {
+                nodes.push(VeriTag.el("div", { class: "vt-muted vt-small", text: sp.moTa }));
+            }
+            detailsSection.appendChild(buildAccordion("1. Quy cách & Thành phần / Thông số kỹ thuật", true, nodes));
+        }
+
+        // 2. Hướng dẫn sử dụng & Bảo quản
+        if (sp.huongDanSuDung || sp.baoQuan) {
+            const nodes = [];
+            if (sp.huongDanSuDung) {
+                nodes.push(VeriTag.el("div", { style: "margin-bottom:8px;" }, [
+                    VeriTag.el("strong", { style: "color:#0a2558;", text: "Hướng dẫn sử dụng: " }),
+                    document.createTextNode(sp.huongDanSuDung)
+                ]));
+            }
+            if (sp.baoQuan) {
+                nodes.push(VeriTag.el("div", {}, [
+                    VeriTag.el("strong", { style: "color:#0a2558;", text: "Bảo quản: " }),
+                    document.createTextNode(sp.baoQuan)
+                ]));
+            }
+            detailsSection.appendChild(buildAccordion("2. Hướng dẫn sử dụng & Bảo quản", true, nodes));
+        }
+
+        // 3. Tiêu chuẩn & Chứng nhận chất lượng
+        if (sp.tieuChuanApDung || sp.soCongBo || sp.chungNhanUrl) {
+            const nodes = [];
+            if (sp.tieuChuanApDung) {
+                const badges = sp.tieuChuanApDung
+                    .split(/[·•,|]/)
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .map((std) => VeriTag.el("span", { class: "vt-badge vt-badge-green", text: "✓ " + std }));
+                nodes.push(VeriTag.el("div", { style: "display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;" }, badges));
+            }
+            if (sp.soCongBo) {
+                nodes.push(VeriTag.el("div", { style: "margin-bottom:10px;" }, [
+                    VeriTag.el("strong", { style: "color:#0a2558;", text: "Số công bố / Hợp quy: " }),
+                    VeriTag.el("span", { class: "vt-mono", text: sp.soCongBo })
+                ]));
+            }
+            nodes.push(VeriTag.el("button", {
+                type: "button",
+                class: "vt-btn vt-btn-outline vt-btn-sm",
+                text: "📄 Xem hồ sơ chứng nhận",
+                onClick: () => openCertModal(sp)
+            }));
+            detailsSection.appendChild(buildAccordion("3. Tiêu chuẩn & Chứng nhận chất lượng", true, nodes));
+        }
+
+        // 4. Mẹo nhận biết hàng thật bằng mắt thường
+        if (sp.nhanBietThatGia) {
+            const lines = sp.nhanBietThatGia
+                .split(/\r?\n/)
+                .map((s) => s.replace(/^[-•*]\s*/, "").trim())
+                .filter(Boolean);
+            if (lines.length > 0) {
+                const ul = VeriTag.el("ul", { class: "vt-check-list" },
+                    lines.map((line) => VeriTag.el("li", { text: line }))
+                );
+                detailsSection.appendChild(buildAccordion("4. Mẹo nhận biết hàng thật bằng mắt thường", true, [ul]));
+            }
+        }
+    }
 
     let currentScanData = null;
     let verificationToken = null;
@@ -291,15 +413,31 @@
         }[d.trangThaiXacThuc] || d.trangThaiXacThuc;
 
         if (d.sanPham) {
+            const sp = d.sanPham;
+            const imgWrap = VeriTag.el("div", { class: "scan-prod-img-wrap" });
+            if (sp.anhUrl && (sp.anhUrl.startsWith("/") || sp.anhUrl.startsWith("https://") || sp.anhUrl.startsWith("http://"))) {
+                const img = VeriTag.el("img", {
+                    src: sp.anhUrl,
+                    alt: sp.tenSanPham,
+                    class: "scan-prod-img"
+                });
+                img.addEventListener("error", () => {
+                    img.style.display = "none";
+                });
+                imgWrap.appendChild(img);
+            }
+            if (sp.danhMuc) {
+                imgWrap.appendChild(VeriTag.el("span", { class: "scan-cat-badge", text: sp.danhMuc }));
+            }
+
+            heroCard.appendChild(imgWrap);
             heroCard.appendChild(VeriTag.el("div", { style: "text-align:center; margin-bottom:14px;" }, [
-                VeriTag.el("div", {
-                    style: "height:110px; border-radius:14px; background:linear-gradient(135deg,#dbeafe,#eff6ff); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:12px; margin-bottom:12px;"
-                }, [
-                    VeriTag.el("span", { class: "vt-small vt-muted", text: d.sanPham.thuongHieu }),
-                    VeriTag.el("strong", { style: "font-size:1.12rem; color:#0a2558; margin-top:4px;", text: d.sanPham.tenSanPham })
-                ]),
                 VeriTag.el("span", { class: "vt-verified-pill", text: "✓ Verified by VeriTag" }),
-                VeriTag.el("div", { class: "vt-small vt-muted vt-mt-1", text: "Doanh nghiệp: " + d.sanPham.tenDoanhNghiep })
+                VeriTag.el("h1", { style: "margin:10px 0 6px; font-size:1.3rem; line-height:1.25; color:#0a2558;", text: sp.tenSanPham }),
+                VeriTag.el("div", { style: "display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; margin-top:6px;" }, [
+                    VeriTag.el("span", { class: "scan-price-pill", text: VeriTag.formatMoney(sp.giaThamKhao) + " / " + sp.donViTinh }),
+                    VeriTag.el("span", { class: "vt-badge vt-badge-blue", text: sp.thuongHieu })
+                ])
             ]));
         }
 
@@ -309,17 +447,20 @@
         ]));
 
         if (d.sanPham && d.lo) {
+            const sp = d.sanPham;
             heroCard.appendChild(VeriTag.el("div", { class: "vt-small vt-muted vt-mt-2", text: "📍 Vị trí ước tính (~1 km): " + (d.khuVucUocTinh || "Không chia sẻ tọa độ GPS") }));
 
             heroCard.appendChild(VeriTag.el("div", { class: "scan-meta-grid" }, [
-                metaCell("Mã tem", d.maTem),
-                metaCell("Mã vạch EAN-13", d.sanPham.maVachEan13),
-                metaCell("Lượt quét / Thiết bị ước tính", d.soLuotQuet + " lượt • ~" + d.soThietBiUocTinh + " thiết bị"),
-                metaCell("Số sê-ri trong lô", "#" + d.soSeriTrongLo),
-                metaCell("Cấp độ tem", d.capDoTem || "Nâng cao (QR + Cào)"),
+                metaCell("Mã tem / Sê-ri", d.maTem + " • #" + d.soSeriTrongLo),
+                metaCell("Thương hiệu", sp.thuongHieu),
+                metaCell("Mã vạch EAN-13", sp.maVachEan13),
+                metaCell("Xuất xứ", sp.xuatXu),
+                metaCell("Đơn vị đăng ký & MST", sp.tenDoanhNghiep + " (MST: " + (sp.maSoThue || "—") + ")"),
+                metaCell("Địa chỉ nhà sản xuất", (sp.diaChi || "—") + (sp.tinhThanh ? (", " + sp.tinhThanh) : "")),
                 metaCell("Số lô", d.lo.soLo),
                 metaCell("NSX / HSD", VeriTag.formatDate(d.lo.ngaySanXuat) + " — " + VeriTag.formatDate(d.lo.hanSuDung)),
-                metaCell("Xuất xứ / Quy cách", d.sanPham.xuatXu + " • " + d.sanPham.donViTinh)
+                metaCell("Cấp độ tem", d.capDoTem || "Nâng cao (QR + Cào)"),
+                metaCell("Lượt quét / Thiết bị ước tính", d.soLuotQuet + " lượt • ~" + d.soThietBiUocTinh + " thiết bị")
             ]));
 
             heroCard.appendChild(VeriTag.el("p", {
@@ -327,6 +468,8 @@
                 style: "background:var(--vt-ice); padding:10px 12px; border-radius:10px; margin-bottom:0;",
                 text: "Lưu ý minh bạch: Thông tin sản phẩm do đơn vị đăng ký khai báo. Tem hợp lệ không tự chứng minh chất lượng hay toàn bộ nguồn gốc."
             }));
+
+            renderProductDetails(sp);
 
             if (d.trangThaiXacThuc !== "BI_KHOA" && d.trangThaiXacThuc !== "THU_HOI") {
                 pinSection.classList.remove("vt-hidden");

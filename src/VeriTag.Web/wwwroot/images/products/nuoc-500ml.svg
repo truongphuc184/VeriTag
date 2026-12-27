@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Nước tinh khiết đóng chai Việt Xanh 500ml">
+  <defs>
+    <linearGradient id="bgWater" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <linearGradient id="bottleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#BAE6FD"/>
+      <stop offset="45%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#7DD3FC"/>
+    </linearGradient>
+    <linearGradient id="labelGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B5ED7"/>
+      <stop offset="100%" stop-color="#0A2558"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" rx="24" fill="url(#bgWater)"/>
+  <circle cx="485" cy="86" r="68" fill="#BFDBFE" opacity="0.45"/>
+  <circle cx="110" cy="330" r="88" fill="#BAE6FD" opacity="0.45"/>
+  <!-- Shadow -->
+  <ellipse cx="300" cy="356" rx="84" ry="14" fill="#0A2558" opacity="0.12"/>
+  <!-- Bottle cap -->
+  <rect x="272" y="54" width="56" height="24" rx="6" fill="#0B5ED7"/>
+  <rect x="268" y="76" width="64" height="8" rx="4" fill="#1D4ED8"/>
+  <!-- Bottle neck & body -->
+  <path d="M276 84 L324 84 L350 132 C356 144 358 156 358 172 L358 326 C358 342 346 352 330 352 L270 352 C254 352 242 342 242 326 L242 172 C242 156 244 144 250 132 Z" fill="url(#bottleGrad)" stroke="#38BDF8" stroke-width="3"/>
+  <!-- Water wave highlight -->
+  <path d="M248 272 Q274 260 300 272 T352 272 L352 326 C352 338 342 346 330 346 L270 346 C258 346 248 338 248 326 Z" fill="#38BDF8" opacity="0.28"/>
+  <!-- Label -->
+  <rect x="242" y="168" width="116" height="92" fill="url(#labelGrad)"/>
+  <text x="300" y="198" text-anchor="middle" fill="#93C5FD" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">VIỆT XANH AQUA</text>
+  <text x="300" y="222" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="18" font-weight="800">PURE 500ml</text>
+  <text x="300" y="242" text-anchor="middle" fill="#DBEAFE" font-family="Segoe UI, sans-serif" font-size="10">Lọc RO 7 cấp • UV &amp; Ozone</text>
+  <!-- VeriTag micro seal -->
+  <rect x="330" y="96" width="38" height="22" rx="5" fill="#16A34A"/>
+  <text x="349" y="110" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, sans-serif" font-size="8" font-weight="800">VT QR</text>
+  <!-- Bottom caption -->
+  <text x="300" y="384" text-anchor="middle" fill="#0A2558" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">Nước tinh khiết đóng chai Việt Xanh 500ml • EAN 8936012340028</text>
+</svg>

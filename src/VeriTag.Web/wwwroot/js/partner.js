@@ -143,7 +143,17 @@
         const fPrice = VeriTag.el("input", { type: "number", min: 0, class: "vt-input", value: "100000", required: true });
         const fWarranty = VeriTag.el("input", { type: "number", min: 0, class: "vt-input", value: "0", required: true });
         const fPoints = VeriTag.el("input", { type: "number", min: 0, class: "vt-input", value: "10", required: true });
+        const fCategory = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "VD: Đồ uống, Thực phẩm, Sơn & Vật liệu, Điện gia dụng" });
+        const fSpec = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "VD: Chai PET 500ml · Thùng 24 chai" });
+        const fImgUrl = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "/images/products/nuoc-500ml.svg" });
+        const fCertUrl = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "/images/certs/giay-chung-nhan-kiem-dinh.svg" });
+        const fStandards = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "VD: ISO 22000:2018 · QCVN 6-1:2010/BYT" });
+        const fDeclaration = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "VD: 02/VIETXANH-AQUA/2026" });
         const fDesc = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "Mô tả ngắn sản phẩm..." });
+        const fIngredients = VeriTag.el("textarea", { class: "vt-textarea", rows: 2, placeholder: "Thành phần hoặc cấu tạo / thông số kỹ thuật chính..." });
+        const fUsage = VeriTag.el("textarea", { class: "vt-textarea", rows: 2, placeholder: "Hướng dẫn sử dụng chi tiết..." });
+        const fStorage = VeriTag.el("input", { type: "text", class: "vt-input", placeholder: "Điều kiện bảo quản sản phẩm..." });
+        const fAntiFake = VeriTag.el("textarea", { class: "vt-textarea", rows: 3, placeholder: "Mỗi dòng 1 dấu hiệu nhận biết hàng thật bằng mắt thường..." });
         const prodFormTitle = VeriTag.el("h2", { style: "margin:0 0 12px; font-size:1.05rem; color:#0f172a;", text: "Thêm sản phẩm mới" });
         const prodSubmitBtn = VeriTag.el("button", { type: "submit", class: "vt-btn vt-btn-primary", text: "Lưu sản phẩm" });
         const prodCancelBtn = VeriTag.el("button", {
@@ -170,7 +180,17 @@
                     giaThamKhao: Number(fPrice.value) || 0,
                     soThangBaoHanh: parseInt(fWarranty.value, 10) || 0,
                     diemThuong: parseInt(fPoints.value, 10) || 0,
-                    moTa: fDesc.value.trim() || null
+                    anhUrl: fImgUrl.value.trim() || null,
+                    chungNhanUrl: fCertUrl.value.trim() || null,
+                    moTa: fDesc.value.trim() || null,
+                    danhMuc: fCategory.value.trim() || null,
+                    quyCach: fSpec.value.trim() || null,
+                    thanhPhan: fIngredients.value.trim() || null,
+                    huongDanSuDung: fUsage.value.trim() || null,
+                    baoQuan: fStorage.value.trim() || null,
+                    tieuChuanApDung: fStandards.value.trim() || null,
+                    soCongBo: fDeclaration.value.trim() || null,
+                    nhanBietThatGia: fAntiFake.value.trim() || null
                 };
                 const url = editingProductId ? ("/api/partner/products/" + editingProductId) : "/api/partner/products";
                 const method = editingProductId ? "PUT" : "POST";
@@ -181,17 +201,34 @@
                 }
             }
         }, [
+            VeriTag.el("div", { class: "vt-small", style: "font-weight:700; color:#0b5ed7; margin-bottom:8px;", text: "1. Thông tin định danh & Giá niêm yết" }),
             VeriTag.el("div", { class: "vt-grid-3" }, [
                 VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Mã vạch EAN-13" }), fEan]),
                 VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Tên sản phẩm" }), fName]),
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Danh mục" }), fCategory]),
                 VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Thương hiệu" }), fBrand]),
                 VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Xuất xứ" }), fOrigin]),
                 VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Đơn vị tính" }), fUnit]),
                 VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Giá tham khảo (đ)" }), fPrice]),
                 VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Bảo hành (tháng)" }), fWarranty]),
-                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Điểm thưởng" }), fPoints]),
-                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Mô tả" }), fDesc])
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Điểm thưởng" }), fPoints])
             ]),
+            VeriTag.el("div", { class: "vt-small", style: "font-weight:700; color:#0b5ed7; margin:10px 0 8px;", text: "2. Quy cách, Hình ảnh & Chứng nhận chất lượng" }),
+            VeriTag.el("div", { class: "vt-grid-3" }, [
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Quy cách đóng gói" }), fSpec]),
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Tiêu chuẩn áp dụng" }), fStandards]),
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Số công bố / Hợp quy" }), fDeclaration]),
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "URL ảnh sản phẩm" }), fImgUrl]),
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "URL ảnh chứng nhận" }), fCertUrl]),
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Mô tả ngắn" }), fDesc])
+            ]),
+            VeriTag.el("div", { class: "vt-small", style: "font-weight:700; color:#0b5ed7; margin:10px 0 8px;", text: "3. Thông số kỹ thuật, HDSD & Nhận biết thật/giả" }),
+            VeriTag.el("div", { class: "vt-grid-2" }, [
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Thành phần / Thông số kỹ thuật" }), fIngredients]),
+                VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Hướng dẫn sử dụng" }), fUsage])
+            ]),
+            VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Hướng dẫn bảo quản" }), fStorage]),
+            VeriTag.el("div", { class: "vt-field" }, [VeriTag.el("label", { text: "Mẹo nhận biết hàng thật bằng mắt thường (mỗi dòng 1 ý)" }), fAntiFake]),
             VeriTag.el("div", { class: "vt-cta-row" }, [prodSubmitBtn, prodCancelBtn])
         ]);
 
@@ -202,7 +239,10 @@
         for (const p of products) {
             pTbody.appendChild(VeriTag.el("tr", {}, [
                 VeriTag.el("td", { class: "vt-mono", text: p.maVachEan13 }),
-                VeriTag.el("td", { text: p.tenSanPham }),
+                VeriTag.el("td", {}, [
+                    VeriTag.el("strong", { text: p.tenSanPham }),
+                    p.danhMuc ? VeriTag.el("div", { class: "vt-small vt-muted", text: p.danhMuc + (p.soCongBo ? (" • " + p.soCongBo) : "") }) : null
+                ]),
                 VeriTag.el("td", { text: p.donViTinh }),
                 VeriTag.el("td", { text: VeriTag.formatMoney(p.giaThamKhao) }),
                 VeriTag.el("td", { text: p.soThangBaoHanh + " tháng" }),
@@ -217,13 +257,23 @@
                             prodFormTitle.textContent = "Cập nhật sản phẩm #" + p.id;
                             fEan.value = p.maVachEan13;
                             fName.value = p.tenSanPham;
+                            fCategory.value = p.danhMuc || "";
                             fBrand.value = p.thuongHieu;
                             fOrigin.value = p.xuatXu;
                             fUnit.value = p.donViTinh;
                             fPrice.value = p.giaThamKhao;
                             fWarranty.value = p.soThangBaoHanh;
                             fPoints.value = p.diemThuong;
+                            fSpec.value = p.quyCach || "";
+                            fStandards.value = p.tieuChuanApDung || "";
+                            fDeclaration.value = p.soCongBo || "";
+                            fImgUrl.value = p.anhUrl || "";
+                            fCertUrl.value = p.chungNhanUrl || "";
                             fDesc.value = p.moTa || "";
+                            fIngredients.value = p.thanhPhan || "";
+                            fUsage.value = p.huongDanSuDung || "";
+                            fStorage.value = p.baoQuan || "";
+                            fAntiFake.value = p.nhanBietThatGia || "";
                             prodCancelBtn.classList.remove("vt-hidden");
                             window.scrollTo({ top: 0, behavior: "smooth" });
                         }

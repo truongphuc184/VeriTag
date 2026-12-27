@@ -177,6 +177,14 @@ public sealed class PartnerController : ControllerBase
                 p.AnhUrl,
                 p.MoTa,
                 p.ChungNhanUrl,
+                p.DanhMuc,
+                p.QuyCach,
+                p.ThanhPhan,
+                p.HuongDanSuDung,
+                p.BaoQuan,
+                p.TieuChuanApDung,
+                p.SoCongBo,
+                p.NhanBietThatGia,
                 p.DangHoatDong,
                 p.NgayTao
             })
@@ -224,6 +232,14 @@ public sealed class PartnerController : ControllerBase
             AnhUrl = request.AnhUrl?.Trim(),
             MoTa = request.MoTa?.Trim(),
             ChungNhanUrl = request.ChungNhanUrl?.Trim(),
+            DanhMuc = request.DanhMuc?.Trim(),
+            QuyCach = request.QuyCach?.Trim(),
+            ThanhPhan = request.ThanhPhan?.Trim(),
+            HuongDanSuDung = request.HuongDanSuDung?.Trim(),
+            BaoQuan = request.BaoQuan?.Trim(),
+            TieuChuanApDung = request.TieuChuanApDung?.Trim(),
+            SoCongBo = request.SoCongBo?.Trim(),
+            NhanBietThatGia = request.NhanBietThatGia?.Trim(),
             DangHoatDong = true,
             NgayTao = DateTime.UtcNow
         };
@@ -275,6 +291,14 @@ public sealed class PartnerController : ControllerBase
         sp.AnhUrl = request.AnhUrl?.Trim();
         sp.MoTa = request.MoTa?.Trim();
         sp.ChungNhanUrl = request.ChungNhanUrl?.Trim();
+        sp.DanhMuc = request.DanhMuc?.Trim();
+        sp.QuyCach = request.QuyCach?.Trim();
+        sp.ThanhPhan = request.ThanhPhan?.Trim();
+        sp.HuongDanSuDung = request.HuongDanSuDung?.Trim();
+        sp.BaoQuan = request.BaoQuan?.Trim();
+        sp.TieuChuanApDung = request.TieuChuanApDung?.Trim();
+        sp.SoCongBo = request.SoCongBo?.Trim();
+        sp.NhanBietThatGia = request.NhanBietThatGia?.Trim();
 
         await _db.SaveChangesAsync(cancellationToken);
         return Ok(new { message = "Cập nhật sản phẩm thành công.", sp.Id, sp.MaVachEan13, sp.TenSanPham });

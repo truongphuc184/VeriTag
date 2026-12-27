@@ -91,6 +91,14 @@ BEGIN
         anh_url             NVARCHAR(500) NULL,
         mo_ta               NVARCHAR(2000) NULL,
         chung_nhan_url      NVARCHAR(500) NULL,
+        danh_muc            NVARCHAR(100) NULL,
+        quy_cach            NVARCHAR(200) NULL,
+        thanh_phan          NVARCHAR(MAX) NULL,
+        huong_dan_su_dung   NVARCHAR(MAX) NULL,
+        bao_quan            NVARCHAR(500) NULL,
+        tieu_chuan_ap_dung  NVARCHAR(300) NULL,
+        so_cong_bo          NVARCHAR(120) NULL,
+        nhan_biet_that_gia  NVARCHAR(MAX) NULL,
         dang_hoat_dong      BIT NOT NULL CONSTRAINT DF_SAN_PHAM_HOAT_DONG DEFAULT (1),
         ngay_tao            DATETIME2 NOT NULL CONSTRAINT DF_SAN_PHAM_NGAY_TAO DEFAULT (SYSUTCDATETIME()),
         CONSTRAINT FK_SAN_PHAM_DOANH_NGHIEP FOREIGN KEY (doanh_nghiep_id) REFERENCES dbo.DOI_TAC(id)
@@ -98,6 +106,25 @@ BEGIN
 
     CREATE INDEX IX_SAN_PHAM_DOANH_NGHIEP ON dbo.SAN_PHAM (doanh_nghiep_id);
 END;
+GO
+
+-- Idempotent migration for existing VeriTagDb databases
+IF COL_LENGTH(N'dbo.SAN_PHAM', N'danh_muc') IS NULL
+    ALTER TABLE dbo.SAN_PHAM ADD danh_muc NVARCHAR(100) NULL;
+IF COL_LENGTH(N'dbo.SAN_PHAM', N'quy_cach') IS NULL
+    ALTER TABLE dbo.SAN_PHAM ADD quy_cach NVARCHAR(200) NULL;
+IF COL_LENGTH(N'dbo.SAN_PHAM', N'thanh_phan') IS NULL
+    ALTER TABLE dbo.SAN_PHAM ADD thanh_phan NVARCHAR(MAX) NULL;
+IF COL_LENGTH(N'dbo.SAN_PHAM', N'huong_dan_su_dung') IS NULL
+    ALTER TABLE dbo.SAN_PHAM ADD huong_dan_su_dung NVARCHAR(MAX) NULL;
+IF COL_LENGTH(N'dbo.SAN_PHAM', N'bao_quan') IS NULL
+    ALTER TABLE dbo.SAN_PHAM ADD bao_quan NVARCHAR(500) NULL;
+IF COL_LENGTH(N'dbo.SAN_PHAM', N'tieu_chuan_ap_dung') IS NULL
+    ALTER TABLE dbo.SAN_PHAM ADD tieu_chuan_ap_dung NVARCHAR(300) NULL;
+IF COL_LENGTH(N'dbo.SAN_PHAM', N'so_cong_bo') IS NULL
+    ALTER TABLE dbo.SAN_PHAM ADD so_cong_bo NVARCHAR(120) NULL;
+IF COL_LENGTH(N'dbo.SAN_PHAM', N'nhan_biet_that_gia') IS NULL
+    ALTER TABLE dbo.SAN_PHAM ADD nhan_biet_that_gia NVARCHAR(MAX) NULL;
 GO
 
 IF OBJECT_ID(N'dbo.LO_SAN_PHAM', N'U') IS NULL

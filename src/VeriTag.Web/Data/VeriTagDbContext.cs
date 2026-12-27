@@ -93,6 +93,14 @@ public class VeriTagDbContext : DbContext
             e.Property(x => x.AnhUrl).HasColumnName("anh_url").HasMaxLength(500);
             e.Property(x => x.MoTa).HasColumnName("mo_ta").HasMaxLength(2000);
             e.Property(x => x.ChungNhanUrl).HasColumnName("chung_nhan_url").HasMaxLength(500);
+            e.Property(x => x.DanhMuc).HasColumnName("danh_muc").HasMaxLength(100);
+            e.Property(x => x.QuyCach).HasColumnName("quy_cach").HasMaxLength(200);
+            e.Property(x => x.ThanhPhan).HasColumnName("thanh_phan");
+            e.Property(x => x.HuongDanSuDung).HasColumnName("huong_dan_su_dung");
+            e.Property(x => x.BaoQuan).HasColumnName("bao_quan").HasMaxLength(500);
+            e.Property(x => x.TieuChuanApDung).HasColumnName("tieu_chuan_ap_dung").HasMaxLength(300);
+            e.Property(x => x.SoCongBo).HasColumnName("so_cong_bo").HasMaxLength(120);
+            e.Property(x => x.NhanBietThatGia).HasColumnName("nhan_biet_that_gia");
             e.Property(x => x.DangHoatDong).HasColumnName("dang_hoat_dong");
             e.Property(x => x.NgayTao).HasColumnName("ngay_tao");
             e.HasIndex(x => x.MaVachEan13).IsUnique();

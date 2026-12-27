@@ -26,7 +26,18 @@ public sealed record ScanProductDto(
     string? AnhUrl,
     string? MoTa,
     string? ChungNhanUrl,
-    string TenDoanhNghiep);
+    string? DanhMuc,
+    string? QuyCach,
+    string? ThanhPhan,
+    string? HuongDanSuDung,
+    string? BaoQuan,
+    string? TieuChuanApDung,
+    string? SoCongBo,
+    string? NhanBietThatGia,
+    string TenDoanhNghiep,
+    string MaSoThue,
+    string DiaChi,
+    string TinhThanh);
 
 public sealed record ScanBatchDto(
     int LoId,

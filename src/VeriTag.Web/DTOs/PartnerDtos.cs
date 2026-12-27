@@ -11,9 +11,17 @@ public sealed record PartnerProductUpsertRequest(
     [Range(0, 1_000_000_000)] decimal GiaThamKhao,
     [Range(0, 120)] int SoThangBaoHanh,
     [Range(0, 100_000)] int DiemThuong,
-    [MaxLength(500)] string? AnhUrl,
-    [MaxLength(2000)] string? MoTa,
-    [MaxLength(500)] string? ChungNhanUrl);
+    [MaxLength(500)] string? AnhUrl = null,
+    [MaxLength(2000)] string? MoTa = null,
+    [MaxLength(500)] string? ChungNhanUrl = null,
+    [MaxLength(100)] string? DanhMuc = null,
+    [MaxLength(200)] string? QuyCach = null,
+    string? ThanhPhan = null,
+    string? HuongDanSuDung = null,
+    [MaxLength(500)] string? BaoQuan = null,
+    [MaxLength(300)] string? TieuChuanApDung = null,
+    [MaxLength(120)] string? SoCongBo = null,
+    string? NhanBietThatGia = null);
 
 public sealed record CreateBatchRequest(
     [Required] int SanPhamId,

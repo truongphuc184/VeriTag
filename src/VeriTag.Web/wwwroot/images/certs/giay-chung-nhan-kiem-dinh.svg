@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" role="img" aria-label="Giấy chứng nhận kiểm định và công bố chất lượng sản phẩm">
+  <rect width="800" height="560" fill="#FFFDF7"/>
+  <!-- Double ornate border -->
+  <rect x="20" y="20" width="760" height="520" rx="14" fill="none" stroke="#0A2558" stroke-width="5"/>
+  <rect x="32" y="32" width="736" height="496" rx="10" fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="8 4"/>
+  <!-- Header -->
+  <text x="400" y="82" text-anchor="middle" fill="#0A2558" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" letter-spacing="1.6">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</text>
+  <text x="400" y="106" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600">Độc lập – Tự do – Hạnh phúc</text>
+  <line x1="300" y1="118" x2="500" y2="118" stroke="#D97706" stroke-width="2"/>
+  <text x="400" y="164" text-anchor="middle" fill="#0B5ED7" font-family="Segoe UI, sans-serif" font-size="28" font-weight="900">GIẤY CHỨNG NHẬN KIỂM ĐỊNH CHẤT LƯỢNG</text>
+  <text x="400" y="192" text-anchor="middle" fill="#64748B" font-family="Segoe UI, sans-serif" font-size="14" font-weight="600">HỒ SƠ CÔNG BỐ &amp; HỢP QUY LƯU TRỮ TRÊN HỆ THỐNG VERITAG</text>
+  <!-- Content box -->
+  <rect x="76" y="220" width="648" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="104" y="256" fill="#0F172A" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700">1. Phạm vi chứng nhận:</text>
+  <text x="290" y="256" fill="#334155" font-family="Segoe UI, sans-serif" font-size="15">Sản phẩm lưu hành chính hãng có dán tem xác thực VeriTag (VT...).</text>
+  <text x="104" y="292" fill="#0F172A" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700">2. Tiêu chuẩn kiểm định:</text>
+  <text x="290" y="292" fill="#334155" font-family="Segoe UI, sans-serif" font-size="15">ISO 9001:2015 / ISO 22000:2018 / QCVN tương ứng từng ngành hàng.</text>
+  <text x="104" y="328" fill="#0F172A" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700">3. Trạng thái thẩm định:</text>
+  <text x="290" y="328" fill="#15803D" font-family="Segoe UI, sans-serif" font-size="15" font-weight="800">ĐẠT YÊU CẦU AN TOÀN &amp; CHẤT LƯỢNG — ĐANG CÒN HIỆU LỰC</text>
+  <text x="104" y="364" fill="#0F172A" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700">4. Lưu ý minh bạch:</text>
+  <text x="290" y="364" fill="#475569" font-family="Segoe UI, sans-serif" font-size="14">Hồ sơ do đơn vị đăng ký cung cấp và được đối chiếu khi duyệt lô.</text>
+  <!-- Official red stamp -->
+  <circle cx="596" cy="462" r="52" fill="none" stroke="#DC2626" stroke-width="3.5" opacity="0.88"/>
+  <circle cx="596" cy="462" r="42" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.88"/>
+  <text x="596" y="456" text-anchor="middle" fill="#DC2626" font-family="Segoe UI, sans-serif" font-size="12" font-weight="900">VERITAG</text>
+  <text x="596" y="474" text-anchor="middle" fill="#DC2626" font-family="Segoe UI, sans-serif" font-size="10" font-weight="800">ĐÃ ĐỐI CHIẾU</text>
+  <!-- Left signature -->
+  <text x="190" y="438" text-anchor="middle" fill="#475569" font-family="Segoe UI, sans-serif" font-size="13">Mã tra cứu hồ sơ: VT-CERT-2026-OK</text>
+  <text x="190" y="466" text-anchor="middle" fill="#0A2558" font-family="Segoe UI, sans-serif" font-size="15" font-weight="800">TRUNG TÂM KIỂM ĐỊNH &amp; CÔNG BỐ</text>
+  <text x="190" y="490" text-anchor="middle" fill="#64748B" font-family="Segoe UI, sans-serif" font-size="12">Hiệu lực toàn quốc • Lưu hành 2026–2029</text>
+</svg>
