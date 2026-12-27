@@ -82,6 +82,7 @@
                             <div class="vt-field">
                                 <label for="rp-plan">Gói dịch vụ VeriTag</label>
                                 <select id="rp-plan" class="vt-select" required>
+                                    <option value="MUA_LE">Mua lẻ theo số lượng (MUA_LE — Từ 100 mã)</option>
                                     <option value="MINI_QR">MINI QR (Từ 3.500.000đ)</option>
                                     <option value="BRAND_QR">BRAND QR (Từ 8.000.000đ)</option>
                                     <option value="GROWTH_QR" selected>GROWTH QR (Từ 12.000.000đ — Khuyên dùng)</option>
@@ -96,6 +97,22 @@
                                     <option value="DAI_LY_BAN_LE">Đại lý bán lẻ chính hãng</option>
                                 </select>
                             </div>
+                        </div>
+                        <div id="rp-retail-box" class="vt-card-flat vt-hidden" style="background:#fffbeb; border-color:#fde68a; padding:12px 14px; margin-bottom:14px;">
+                            <div class="vt-grid-2">
+                                <div class="vt-field" style="margin-bottom:0;">
+                                    <label for="rp-qty">Số lượng mã QR mua lẻ dự kiến (tối thiểu 100)</label>
+                                    <input id="rp-qty" type="number" min="100" step="100" value="1000" class="vt-input">
+                                </div>
+                                <div class="vt-field" style="margin-bottom:0;">
+                                    <label for="rp-print-mode">Hình thức nhận mã</label>
+                                    <select id="rp-print-mode" class="vt-select">
+                                        <option value="0">Chỉ xuất file mã QR điện tử (+0đ/mã)</option>
+                                        <option value="1">Kèm in tem vỡ phủ cào chống giả (+150đ/mã)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="rp-retail-estimate" class="vt-small vt-mt-1" style="color:#92400e; font-weight:600;"></div>
                         </div>
                         <div class="vt-grid-2">
                             <div class="vt-field">
@@ -179,10 +196,43 @@
                 switchTab(initialTab);
             }
 
-            const planParam = (params.get("plan") || "").toUpperCase();
-            if (["MINI_QR", "BRAND_QR", "GROWTH_QR", "DISTRIBUTION_QR"].includes(planParam)) {
-                document.getElementById("rp-plan").value = planParam;
+            const planSelect = document.getElementById("rp-plan");
+            const retailBox = document.getElementById("rp-retail-box");
+            const retailQtyInput = document.getElementById("rp-qty");
+            const retailPrintSelect = document.getElementById("rp-print-mode");
+            const retailEstEl = document.getElementById("rp-retail-estimate");
+
+            function updateRetailBox() {
+                const isRetail = planSelect.value === "MUA_LE";
+                retailBox.classList.toggle("vt-hidden", !isRetail);
+                if (!isRetail) return;
+                let qty = parseInt(retailQtyInput.value, 10);
+                if (Number.isNaN(qty) || qty < 100) qty = 100;
+                const withPrint = retailPrintSelect.value === "1";
+                const baseUnit = qty < 1000 ? 500 : (qty < 5000 ? 300 : (qty < 10000 ? 200 : 120));
+                const total = qty * (baseUnit + (withPrint ? 150 : 0));
+                retailEstEl.textContent =
+                    "Dự kiến mua lẻ: " + qty.toLocaleString("vi-VN") + " mã (" +
+                    (withPrint ? "Kèm in tem vỡ phủ cào" : "Chỉ xuất file điện tử") +
+                    ") ≈ " + total.toLocaleString("vi-VN") + " VNĐ.";
             }
+
+            planSelect.addEventListener("change", updateRetailBox);
+            retailQtyInput.addEventListener("input", updateRetailBox);
+            retailPrintSelect.addEventListener("change", updateRetailBox);
+
+            const planParam = (params.get("plan") || "").toUpperCase();
+            if (["MUA_LE", "MINI_QR", "BRAND_QR", "GROWTH_QR", "DISTRIBUTION_QR"].includes(planParam)) {
+                planSelect.value = planParam;
+            }
+            const qtyParam = parseInt(params.get("qty") || "", 10);
+            if (!Number.isNaN(qtyParam) && qtyParam >= 100) {
+                retailQtyInput.value = String(qtyParam);
+            }
+            if (params.get("print") === "1" || params.get("print") === "0") {
+                retailPrintSelect.value = params.get("print");
+            }
+            updateRetailBox();
 
             // Nút điền nhanh tài khoản demo dev
             const demoAccounts = [
@@ -267,10 +317,19 @@
 
             document.getElementById("reg-partner-form").addEventListener("submit", async (ev) => {
                 ev.preventDefault();
+                const selectedPlan = planSelect.value;
+                const isRetail = selectedPlan === "MUA_LE";
+                const qtyVal = isRetail ? Math.max(100, parseInt(retailQtyInput.value, 10) || 100) : null;
+                const printNote = isRetail
+                    ? ("Mua lẻ " + qtyVal.toLocaleString("vi-VN") + " mã — " + (retailPrintSelect.value === "1" ? "Kèm in tem vỡ phủ cào (+150đ/mã)" : "Chỉ xuất file QR điện tử"))
+                    : null;
+
                 const res = await VeriTag.apiFetch("/api/auth/register-partner", {
                     method: "POST",
                     body: {
-                        goiDichVu: document.getElementById("rp-plan").value,
+                        goiDichVu: selectedPlan,
+                        soLuongMaDuKien: qtyVal,
+                        hoSoPhapLy: printNote,
                         loaiDoiTac: document.getElementById("rp-type").value,
                         tenDonVi: document.getElementById("rp-company").value.trim(),
                         maSoThue: document.getElementById("rp-mst").value.trim(),
@@ -292,6 +351,7 @@
                     VeriTag.el("div", { class: "vt-small vt-mt-1", text: res.data.message })
                 ]));
                 document.getElementById("reg-partner-form").reset();
+                updateRetailBox();
             });
         })();
     </script>

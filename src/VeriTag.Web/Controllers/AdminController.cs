@@ -170,6 +170,7 @@ public sealed class AdminController : ControllerBase
                 d.LoaiDoiTac,
                 d.MaSoThue,
                 d.GoiDichVu,
+                d.SoLuongMaDuKien,
                 d.DaDuyet,
                 d.ChoPhepBanChinhHang,
                 d.TinhThanh,

@@ -26,7 +26,8 @@ public sealed record RegisterPartnerRequest(
     [Required, MaxLength(300)] string DiaChi,
     [MaxLength(20)] string? SoDienThoaiLienHe,
     [MaxLength(500)] string? MoTaGiaoHang,
-    [MaxLength(500)] string? HoSoPhapLy);
+    [MaxLength(500)] string? HoSoPhapLy,
+    int? SoLuongMaDuKien = null);
 
 public sealed record AuthResponse(
     string AccessToken,

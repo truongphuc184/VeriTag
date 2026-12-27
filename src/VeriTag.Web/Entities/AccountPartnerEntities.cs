@@ -26,6 +26,7 @@ public class DoiTac
     public string LoaiDoiTac { get; set; } = string.Empty;
     public string MaSoThue { get; set; } = string.Empty;
     public string GoiDichVu { get; set; } = "MINI_QR";
+    public int? SoLuongMaDuKien { get; set; }
     public bool DaDuyet { get; set; }
     public bool ChoPhepBanChinhHang { get; set; }
     public string TinhThanh { get; set; } = string.Empty;

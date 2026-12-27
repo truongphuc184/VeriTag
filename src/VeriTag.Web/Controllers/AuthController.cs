@@ -20,7 +20,7 @@ public sealed class AuthController : ControllerBase
 
     private static readonly HashSet<string> ValidServicePackages = new(StringComparer.OrdinalIgnoreCase)
     {
-        "MINI_QR", "BRAND_QR", "GROWTH_QR", "DISTRIBUTION_QR"
+        "MUA_LE", "MINI_QR", "BRAND_QR", "GROWTH_QR", "DISTRIBUTION_QR"
     };
 
     private readonly VeriTagDbContext _db;
@@ -162,7 +162,12 @@ public sealed class AuthController : ControllerBase
 
         if (!ValidServicePackages.Contains(goiDichVu))
         {
-            return BadRequest(new { message = "goiDichVu không hợp lệ. Chỉ chấp nhận MINI_QR, BRAND_QR, GROWTH_QR, DISTRIBUTION_QR." });
+            return BadRequest(new { message = "goiDichVu không hợp lệ. Chỉ chấp nhận MUA_LE, MINI_QR, BRAND_QR, GROWTH_QR, DISTRIBUTION_QR." });
+        }
+
+        if (request.SoLuongMaDuKien.HasValue && request.SoLuongMaDuKien.Value < 100)
+        {
+            return BadRequest(new { message = "Số lượng mã dự kiến khi mua lẻ tối thiểu là 100 mã." });
         }
 
         if (await _db.TaiKhoans.AnyAsync(a => a.Email == email, cancellationToken))
@@ -199,6 +204,7 @@ public sealed class AuthController : ControllerBase
             LoaiDoiTac = loaiDoiTac,
             MaSoThue = mst,
             GoiDichVu = goiDichVu,
+            SoLuongMaDuKien = request.SoLuongMaDuKien,
             DaDuyet = false,
             ChoPhepBanChinhHang = false,
             TinhThanh = request.TinhThanh.Trim(),
@@ -221,6 +227,7 @@ public sealed class AuthController : ControllerBase
             tenDonVi = partner.TenDonVi,
             loaiDoiTac = partner.LoaiDoiTac,
             goiDichVu = partner.GoiDichVu,
+            soLuongMaDuKien = partner.SoLuongMaDuKien,
             daDuyet = partner.DaDuyet
         });
     }

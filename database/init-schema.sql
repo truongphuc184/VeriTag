@@ -52,7 +52,8 @@ BEGIN
                                 CONSTRAINT CK_DOI_TAC_LOAI CHECK (loai_doi_tac IN ('DOANH_NGHIEP_SX', 'NHA_PHAN_PHOI', 'DAI_LY_BAN_LE')),
         ma_so_thue              NVARCHAR(30) NOT NULL CONSTRAINT UQ_DOI_TAC_MST UNIQUE,
         goi_dich_vu             NVARCHAR(30) NOT NULL CONSTRAINT DF_DOI_TAC_GOI DEFAULT ('MINI_QR')
-                                CONSTRAINT CK_DOI_TAC_GOI CHECK (goi_dich_vu IN ('MINI_QR', 'BRAND_QR', 'GROWTH_QR', 'DISTRIBUTION_QR')),
+                                CONSTRAINT CK_DOI_TAC_GOI CHECK (goi_dich_vu IN ('MUA_LE', 'MINI_QR', 'BRAND_QR', 'GROWTH_QR', 'DISTRIBUTION_QR')),
+        so_luong_ma_du_kien     INT NULL CONSTRAINT CK_DOI_TAC_SL_DU_KIEN CHECK (so_luong_ma_du_kien IS NULL OR so_luong_ma_du_kien > 0),
         da_duyet                BIT NOT NULL CONSTRAINT DF_DOI_TAC_DA_DUYET DEFAULT (0),
         cho_phep_ban_chinh_hang BIT NOT NULL CONSTRAINT DF_DOI_TAC_BAN_CHINH_HANG DEFAULT (0),
         tinh_thanh              NVARCHAR(100) NOT NULL,
@@ -66,6 +67,24 @@ BEGIN
     );
 
     CREATE INDEX IX_DOI_TAC_LOAI_DUYET ON dbo.DOI_TAC (loai_doi_tac, da_duyet, tinh_thanh);
+END;
+GO
+
+-- Idempotent migration for existing VeriTagDb: allow MUA_LE & add so_luong_ma_du_kien
+IF EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE name = N'CK_DOI_TAC_GOI' AND parent_object_id = OBJECT_ID(N'dbo.DOI_TAC')
+      AND definition NOT LIKE '%MUA_LE%'
+)
+BEGIN
+    ALTER TABLE dbo.DOI_TAC DROP CONSTRAINT CK_DOI_TAC_GOI;
+    ALTER TABLE dbo.DOI_TAC ADD CONSTRAINT CK_DOI_TAC_GOI
+        CHECK (goi_dich_vu IN ('MUA_LE', 'MINI_QR', 'BRAND_QR', 'GROWTH_QR', 'DISTRIBUTION_QR'));
+END;
+IF COL_LENGTH(N'dbo.DOI_TAC', N'so_luong_ma_du_kien') IS NULL
+BEGIN
+    ALTER TABLE dbo.DOI_TAC ADD so_luong_ma_du_kien INT NULL
+        CONSTRAINT CK_DOI_TAC_SL_DU_KIEN CHECK (so_luong_ma_du_kien IS NULL OR so_luong_ma_du_kien > 0);
 END;
 GO
 

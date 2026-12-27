@@ -3,8 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bảng giá gói dịch vụ — VeriTag</title>
+    <title>Bảng giá gói dịch vụ &amp; Mua lẻ mã QR — VeriTag</title>
     <link rel="stylesheet" href="/css/veritag.css">
+    <style>
+        .retail-card {
+            border: 2px solid #93c5fd;
+            background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+        }
+        .retail-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 24px;
+            align-items: start;
+        }
+        .qty-chip {
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1.5px solid #cbd5e1;
+            background: #fff;
+            color: var(--vt-navy);
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .qty-chip.active {
+            border-color: var(--vt-primary);
+            background: var(--vt-primary);
+            color: #fff;
+        }
+        .print-opt {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1.5px solid var(--vt-border);
+            background: #fff;
+            cursor: pointer;
+        }
+        .print-opt.active {
+            border-color: var(--vt-primary);
+            background: #eff6ff;
+        }
+        .retail-summary-box {
+            background: var(--vt-navy);
+            color: #fff;
+            border-radius: 18px;
+            padding: 22px;
+        }
+        .retail-total {
+            font-size: 1.95rem;
+            font-weight: 900;
+            color: var(--vt-gold);
+            line-height: 1.15;
+            margin: 6px 0 4px;
+        }
+        .retail-blue-hint {
+            background: #eff6ff;
+            border: 1.5px solid #60a5fa;
+            color: #1e3a8a;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        @media (max-width: 860px) {
+            .retail-grid { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 <body>
     <div id="vt-header-mount"></div>
@@ -14,7 +81,7 @@
             <div class="vt-section-header">
                 <span class="vt-kicker">GÓI DỊCH VỤ DOANH NGHIỆP</span>
                 <h1 class="vt-title">Gói dịch vụ VeriTag</h1>
-                <p class="vt-lead">Linh hoạt theo quy mô phát hành tem — Tối ưu chi phí — Chống giả và quản trị chuỗi phân phối hiệu quả.</p>
+                <p class="vt-lead">Linh hoạt theo quy mô phát hành tem — Từ mua lẻ 100 mã cho đến hệ thống phân phối hàng trăm nghìn sản phẩm.</p>
             </div>
 
             <div class="vt-pricing-grid">
@@ -84,27 +151,117 @@
                 </article>
             </div>
 
-            <!-- ĐƠN GIÁ THAM KHẢO MỖI MÃ QR -->
-            <section class="vt-card vt-mt-3" style="margin-top:34px; text-align:center;">
+            <!-- BỘ TÍNH GIÁ MUA LẺ MÃ QR THEO SỐ LƯỢNG (PAY-AS-YOU-GO) -->
+            <section id="mua-le" class="vt-card retail-card vt-mt-3" style="margin-top:34px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+                    <div>
+                        <span class="vt-kicker">PAY-AS-YOU-GO • LINH HOẠT CHO HỘ KINH DOANH &amp; LÔ THỬ NGHIỆM</span>
+                        <h2 style="margin:8px 0 4px; font-size:1.35rem; color:#0a2558;">MUA LẺ MÃ QR THEO SỐ LƯỢNG (KHÔNG CẦN MUA GÓI LỚN)</h2>
+                        <p class="vt-small vt-muted" style="margin:0;">Mua từ 100 mã trở lên, không cần cam kết gói lớn — dùng hết mới cần mua thêm.</p>
+                    </div>
+                </div>
+
+                <div class="retail-grid">
+                    <!-- Cột trái: chọn số lượng & hình thức -->
+                    <div>
+                        <div class="vt-field">
+                            <label>Chọn nhanh số lượng mã QR</label>
+                            <div id="retail-quick-chips" style="display:flex; flex-wrap:wrap; gap:8px;">
+                                <button type="button" class="qty-chip" data-qty="500">500 mã</button>
+                                <button type="button" class="qty-chip active" data-qty="1000">1.000 mã</button>
+                                <button type="button" class="qty-chip" data-qty="5000">5.000 mã</button>
+                                <button type="button" class="qty-chip" data-qty="10000">10.000 mã</button>
+                            </div>
+                        </div>
+
+                        <div class="vt-field">
+                            <label for="retail-qty-input">Hoặc nhập số lượng tùy ý (tối thiểu 100 mã)</label>
+                            <input id="retail-qty-input" type="number" min="100" step="100" value="1000" class="vt-input" style="font-weight:700; font-size:1.05rem;">
+                        </div>
+
+                        <div class="vt-field">
+                            <label>Hình thức nhận mã</label>
+                            <div style="display:flex; flex-direction:column; gap:10px;">
+                                <label id="opt-digital-wrap" class="print-opt active">
+                                    <input id="opt-digital" type="radio" name="retail-print" value="0" checked style="margin-top:3px;">
+                                    <span>
+                                        <strong style="display:block; color:#0a2558;">Chỉ xuất file mã QR điện tử (+0đ/mã)</strong>
+                                        <span class="vt-small vt-muted">Nhận bộ file QR + PIN 6 số chuẩn in ấn để tự in hoặc gửi nhà in của bạn.</span>
+                                    </span>
+                                </label>
+                                <label id="opt-physical-wrap" class="print-opt">
+                                    <input id="opt-physical" type="radio" name="retail-print" value="1" style="margin-top:3px;">
+                                    <span>
+                                        <strong style="display:block; color:#0a2558;">Kèm in tem vỡ phủ cào chống giả (+150đ/mã)</strong>
+                                        <span class="vt-small vt-muted">In tem vỡ tự hủy có lớp nhũ bạc phủ cào PIN 6 số, giao tận nơi toàn quốc.</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="retail-mini-hint" class="retail-blue-hint vt-hidden">
+                            💡 Với số lượng từ 50.000 mã, bạn nên chọn gói MINI QR (~70đ/mã) để tối ưu chi phí hơn.
+                        </div>
+
+                        <div class="vt-card-flat vt-mt-2" style="background:#fff; padding:12px 14px;">
+                            <strong class="vt-small" style="color:#0a2558; display:block; margin-bottom:6px;">Bảng bậc đơn giá mua lẻ mã QR điện tử:</strong>
+                            <div class="vt-small vt-muted">
+                                • 100 – 999 mã: <strong>500đ/mã</strong> &nbsp;|&nbsp;
+                                • 1.000 – 4.999 mã: <strong>300đ/mã</strong> &nbsp;|&nbsp;
+                                • 5.000 – 9.999 mã: <strong>200đ/mã</strong> &nbsp;|&nbsp;
+                                • 10.000 – 49.999 mã: <strong>120đ/mã</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cột phải: Bảng tính thành tiền tức thì -->
+                    <div class="retail-summary-box">
+                        <div class="vt-small" style="color:#93c5fd; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">Dự toán chi phí mua lẻ</div>
+                        <div id="retail-total-price" class="retail-total">300.000 VNĐ</div>
+                        <div id="retail-tier-summary" class="vt-small" style="color:#dbeafe; margin-bottom:14px;"></div>
+
+                        <div style="border-top:1px solid rgba(255,255,255,0.14); padding-top:12px; margin-bottom:16px; display:flex; flex-direction:column; gap:6px; font-size:0.86rem; color:#e2e8f0;">
+                            <div>✓ Đầy đủ xác thực 2 lớp QR độc bản + PIN 6 số lớp cào</div>
+                            <div>✓ Truy xuất nguồn gốc theo lô (NSX / HSD / chứng nhận)</div>
+                            <div>✓ Không giới hạn thời hạn sử dụng mã đã mua</div>
+                            <div>✓ Nâng cấp lên gói MINI / BRAND / GROWTH bất cứ lúc nào</div>
+                        </div>
+
+                        <a id="btn-retail-register" href="/login.html?tab=partner-register&plan=MUA_LE&qty=1000&print=0" class="vt-btn vt-btn-gold vt-btn-lg vt-btn-block">
+                            Đăng ký mua lẻ ngay →
+                        </a>
+                        <div class="vt-small" style="color:#94a3b8; margin-top:10px; text-align:center;">
+                            Đơn giá tham khảo chưa bao gồm VAT.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ĐƠN GIÁ THAM KHẢO MỖI MÃ QR (4 CỘT CÂN ĐỐI) -->
+            <section class="vt-card vt-mt-3" style="margin-top:28px; text-align:center;">
                 <h2 style="margin:0 0 18px; font-size:1.12rem; color:#0a2558; text-transform:uppercase; letter-spacing:0.04em;">
                     Đơn giá tham khảo mỗi mã QR
                 </h2>
-                <div class="vt-grid-3">
+                <div class="vt-grid-4">
+                    <div class="vt-card-flat" style="background:#fffbeb; border-color:#fde68a;">
+                        <div class="vt-small" style="color:#92400e; font-weight:700;">MUA LẺ (Từ 100 mã)</div>
+                        <div style="font-size:1.35rem; font-weight:900; color:#b45309; margin-top:6px;">120đ – 500đ <span class="vt-small vt-muted">/ mã</span></div>
+                    </div>
                     <div class="vt-card-flat" style="background:var(--vt-ice);">
                         <div class="vt-small vt-muted">MINI QR (50.000 mã)</div>
-                        <div style="font-size:1.6rem; font-weight:900; color:#0a2558; margin-top:4px;">~70đ <span class="vt-small vt-muted">/ mã</span></div>
+                        <div style="font-size:1.5rem; font-weight:900; color:#0a2558; margin-top:4px;">~70đ <span class="vt-small vt-muted">/ mã</span></div>
                     </div>
                     <div class="vt-card-flat" style="background:var(--vt-ice);">
                         <div class="vt-small vt-muted">BRAND QR (100.000 mã)</div>
-                        <div style="font-size:1.6rem; font-weight:900; color:#0a2558; margin-top:4px;">~80đ <span class="vt-small vt-muted">/ mã</span></div>
+                        <div style="font-size:1.5rem; font-weight:900; color:#0a2558; margin-top:4px;">~80đ <span class="vt-small vt-muted">/ mã</span></div>
                     </div>
                     <div class="vt-card-flat" style="background:#eff6ff; border-color:#93c5fd;">
                         <div class="vt-small" style="color:#0b5ed7; font-weight:700;">GROWTH QR (300.000 mã)</div>
-                        <div style="font-size:1.6rem; font-weight:900; color:#0b5ed7; margin-top:4px;">~40đ <span class="vt-small vt-muted">/ mã</span></div>
+                        <div style="font-size:1.5rem; font-weight:900; color:#0b5ed7; margin-top:4px;">~40đ <span class="vt-small vt-muted">/ mã</span></div>
                     </div>
                 </div>
                 <p class="vt-small vt-muted vt-mt-2" style="margin-bottom:0;">
-                    Gói GROWTH QR có đơn giá mỗi mã thấp nhất và tích hợp sẵn tích điểm E-Voucher cùng quản lý chuỗi phân phối. Giá trên chưa bao gồm VAT.
+                    Doanh nghiệp mới có thể bắt đầu từ gói Mua lẻ 100 mã; khi tăng sản lượng từ 50.000 mã trở lên, gói MINI QR và GROWTH QR cho đơn giá mỗi mã tối ưu nhất. Giá trên chưa bao gồm VAT.
                 </p>
             </section>
         </div>
@@ -112,11 +269,75 @@
 
     <div id="vt-footer-mount"></div>
 
-    <script src="/js/common.js"></script>
+    <script src="/js/common.js?v=muale"></script>
     <script>
         (() => {
             "use strict";
             VeriTag.initShell("pricing");
+
+            const qtyInput = document.getElementById("retail-qty-input");
+            const optDigital = document.getElementById("opt-digital");
+            const optPhysical = document.getElementById("opt-physical");
+            const optDigitalWrap = document.getElementById("opt-digital-wrap");
+            const optPhysicalWrap = document.getElementById("opt-physical-wrap");
+            const totalEl = document.getElementById("retail-total-price");
+            const tierEl = document.getElementById("retail-tier-summary");
+            const miniHintEl = document.getElementById("retail-mini-hint");
+            const ctaBtn = document.getElementById("btn-retail-register");
+            const chips = Array.from(document.querySelectorAll("#retail-quick-chips .qty-chip"));
+
+            function getTier(qty) {
+                if (qty < 1000) return { label: "100 – 999 mã", unit: 500 };
+                if (qty < 5000) return { label: "1.000 – 4.999 mã", unit: 300 };
+                if (qty < 10000) return { label: "5.000 – 9.999 mã", unit: 200 };
+                return { label: "10.000 – 49.999 mã", unit: 120 };
+            }
+
+            function recalc() {
+                let raw = parseInt(qtyInput.value, 10);
+                if (Number.isNaN(raw) || raw < 100) raw = 100;
+                const withPrint = optPhysical.checked ? 1 : 0;
+                const printFee = withPrint ? 150 : 0;
+                const tier = getTier(raw);
+                const unitTotal = tier.unit + printFee;
+                const total = raw * unitTotal;
+
+                totalEl.textContent = total.toLocaleString("vi-VN") + " VNĐ";
+                tierEl.textContent =
+                    "Bậc áp dụng (" + tier.label + "): " + tier.unit.toLocaleString("vi-VN") + "đ/mã" +
+                    (withPrint ? " + 150đ/mã in tem vỡ phủ cào = " + unitTotal.toLocaleString("vi-VN") + "đ/mã" : " (chỉ xuất file điện tử)") +
+                    " × " + raw.toLocaleString("vi-VN") + " mã.";
+
+                miniHintEl.classList.toggle("vt-hidden", raw < 50000);
+                optDigitalWrap.classList.toggle("active", !withPrint);
+                optPhysicalWrap.classList.toggle("active", !!withPrint);
+
+                chips.forEach((btn) => {
+                    btn.classList.toggle("active", parseInt(btn.dataset.qty, 10) === raw);
+                });
+
+                ctaBtn.href = "/login.html?tab=partner-register&plan=MUA_LE&qty=" + encodeURIComponent(raw) + "&print=" + withPrint;
+            }
+
+            chips.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    qtyInput.value = btn.dataset.qty;
+                    recalc();
+                });
+            });
+
+            qtyInput.addEventListener("input", recalc);
+            qtyInput.addEventListener("blur", () => {
+                const v = parseInt(qtyInput.value, 10);
+                if (Number.isNaN(v) || v < 100) {
+                    qtyInput.value = "100";
+                }
+                recalc();
+            });
+            optDigital.addEventListener("change", recalc);
+            optPhysical.addEventListener("change", recalc);
+
+            recalc();
         })();
     </script>
 </body>
