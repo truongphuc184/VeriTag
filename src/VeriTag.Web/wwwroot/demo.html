@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo tương tác 3 tình huống quét tem — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css">
+    <style>
+        .demo-layout {
+            display: grid;
+            grid-template-columns: 1fr 390px;
+            gap: 32px;
+            align-items: start;
+        }
+        .scenario-btn {
+            width: 100%;
+            text-align: left;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1.5px solid var(--vt-border);
+            background: #fff;
+            cursor: pointer;
+            font-family: inherit;
+            transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+        }
+        .scenario-btn strong {
+            display: block;
+            color: var(--vt-navy);
+            font-size: 0.96rem;
+        }
+        .scenario-btn span {
+            display: block;
+            color: var(--vt-muted);
+            font-size: 0.84rem;
+        }
+        .scenario-btn.active {
+            border-color: var(--vt-primary);
+            background: var(--vt-ice);
+            box-shadow: 0 6px 18px rgba(11, 94, 215, 0.12);
+        }
+        .demo-prod-banner {
+            height: 98px;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 800;
+            text-align: center;
+            padding: 12px;
+        }
+        @media (max-width: 900px) {
+            .demo-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div id="vt-header-mount"></div>
+
+    <main class="vt-section-sm">
+        <div class="vt-container">
+            <div class="vt-section-header">
+                <span class="vt-kicker">TRẢI NGHIỆM TRỰC QUAN</span>
+                <h1 class="vt-title">Demo tương tác 3 tình huống quét tem VeriTag</h1>
+                <p class="vt-lead">Không cần điền form. Chọn ngành hàng và tình huống bên trái để xem ngay màn hình điện thoại người mua nhìn thấy khi quét tem QR.</p>
+            </div>
+
+            <div class="demo-layout">
+                <!-- CỘT TRÁI -->
+                <div class="vt-card">
+                    <h2 style="margin:0 0 12px; font-size:1.1rem; color:#0a2558;">1. Chọn loại sản phẩm</h2>
+                    <div id="demo-product-tabs" class="vt-tabs"></div>
+
+                    <h2 style="margin:22px 0 12px; font-size:1.1rem; color:#0a2558;">2. Chọn tình huống quét</h2>
+                    <div id="demo-scenario-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+                    <div class="vt-card-flat vt-mt-3" style="background:var(--vt-ice);">
+                        <strong style="color:#0a2558; font-size:0.92rem;">Điểm nổi bật trên màn hình xác thực VeriTag:</strong>
+                        <ul class="vt-small vt-muted" style="margin:8px 0 0; padding-left:18px;">
+                            <li>Mở ngay trên trình duyệt di động, không cần cài ứng dụng.</li>
+                            <li>Đổi trạng thái tức thì khi tem bị quét lặp hoặc không tồn tại trên hệ thống.</li>
+                            <li>Khi phát hiện quét bất thường, doanh nghiệp và Admin nhận ngay cảnh báo gian lận.</li>
+                        </ul>
+                        <div class="vt-cta-row vt-mt-2">
+                            <a href="/s/VTDEMO0001" class="vt-btn vt-btn-primary vt-btn-sm">Mở tem thật VTDEMO0001</a>
+                            <a href="/s/VTDEMO0002" class="vt-btn vt-btn-outline vt-btn-sm">Xem tem nghi ngờ VTDEMO0002</a>
+                            <a href="/s/VTDEMO0010" class="vt-btn vt-btn-ghost vt-btn-sm">Xem tem thu hồi VTDEMO0010</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CỘT PHẢI: KHUNG ĐIỆN THOẠI -->
+                <div>
+                    <div class="vt-phone-frame">
+                        <div class="vt-phone-inner">
+                            <div class="vt-phone-bar">
+                                <span id="phone-url-label">verify.veritag.local</span>
+                                <span>VeriTag</span>
+                            </div>
+                            <div id="demo-phone-body" class="vt-phone-scroll"></div>
+                            <div class="vt-bottom-nav">
+                                <a href="/customer.html" class="vt-bnav-btn"><span>👤</span><span>Cá nhân</span></a>
+                                <a href="/s/VTDEMO0002" class="vt-bnav-btn"><span>🕒</span><span>Lịch sử</span></a>
+                                <a href="/quet-qr.html" class="vt-bnav-btn vt-bnav-center" aria-label="Quét QR"><span>⛶</span></a>
+                                <a href="/customer.html" class="vt-bnav-btn"><span>★</span><span>Tích điểm</span></a>
+                                <a href="/s/VTDEMO0003#bao-hanh" class="vt-bnav-btn"><span>🛡</span><span>Bảo hành</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="vt-footer-mount"></div>
+
+    <script src="/js/common.js"></script>
+    <script>
+        (() => {
+            "use strict";
+            VeriTag.initShell("demo");
+
+            const products = [
+                {
+                    id: "son", label: "Sơn",
+                    name: "Sơn nội thất siêu bóng Việt Xanh 18L",
+                    brand: "Việt Xanh Paint",
+                    sku: "VX-SON-18L",
+                    spec: "Thùng 18 lít",
+                    year: "2026",
+                    origin: "Việt Nam",
+                    barcode: "8936012340011",
+                    totalScanned: "1.203",
+                    gradient: "linear-gradient(135deg,#0b5ed7,#1d4ed8)"
+                },
+                {
+                    id: "mypham", label: "Mỹ phẩm",
+                    name: "Tinh chất dưỡng ẩm thảo mộc VeriCare 50ml",
+                    brand: "VeriCare Beauty",
+                    sku: "VC-SERUM-50",
+                    spec: "Chai 50 ml",
+                    year: "2026",
+                    origin: "Việt Nam",
+                    barcode: "8936088800055",
+                    totalScanned: "2.480",
+                    gradient: "linear-gradient(135deg,#be185d,#e11d48)"
+                },
+                {
+                    id: "phanbon", label: "Phân bón",
+                    name: "Phân bón hữu cơ sinh học Phú Nông 25kg",
+                    brand: "Phú Nông Agri",
+                    sku: "PN-HC-25KG",
+                    spec: "Bao 25 kg",
+                    year: "2026",
+                    origin: "Long An, Việt Nam",
+                    barcode: "8936077700088",
+                    totalScanned: "865",
+                    gradient: "linear-gradient(135deg,#15803d,#0f766e)"
+                },
+                {
+                    id: "nongsan", label: "Nông sản",
+                    name: "Mật ong hoa rừng Tây Nguyên 500ml",
+                    brand: "An Tâm Farm",
+                    sku: "AT-MO-500ML",
+                    spec: "Chai thủy tinh 500 ml",
+                    year: "2026",
+                    origin: "Đắk Lắk, Việt Nam",
+                    barcode: "8936056780035",
+                    totalScanned: "1.542",
+                    gradient: "linear-gradient(135deg,#b45309,#d97706)"
+                }
+            ];
+
+            const scenarios = [
+                { id: "first", title: "Quét lần đầu", sub: "Hàng thật — Kích hoạt thành công" },
+                { id: "second", title: "Quét lần thứ 2", sub: "Nghi ngờ — Cảnh báo quét lặp" },
+                { id: "fake", title: "Mã không có trên hệ thống", sub: "Hàng giả — Không xác thực được" }
+            ];
+
+            let currentProduct = products[0];
+            let currentScenario = scenarios[0];
+
+            function renderControls() {
+                const tabsHost = document.getElementById("demo-product-tabs");
+                VeriTag.clear(tabsHost);
+                for (const p of products) {
+                    tabsHost.appendChild(VeriTag.el("button", {
+                        type: "button",
+                        class: "vt-tab" + (p.id === currentProduct.id ? " active" : ""),
+                        text: p.label,
+                        onClick: () => {
+                            currentProduct = p;
+                            renderControls();
+                            renderPhone();
+                        }
+                    }));
+                }
+
+                const scHost = document.getElementById("demo-scenario-list");
+                VeriTag.clear(scHost);
+                for (const sc of scenarios) {
+                    scHost.appendChild(VeriTag.el("button", {
+                        type: "button",
+                        class: "scenario-btn" + (sc.id === currentScenario.id ? " active" : ""),
+                        onClick: () => {
+                            currentScenario = sc;
+                            renderControls();
+                            renderPhone();
+                        }
+                    }, [
+                        VeriTag.el("strong", { text: sc.title }),
+                        VeriTag.el("span", { text: sc.sub })
+                    ]));
+                }
+            }
+
+            function renderPhone() {
+                const body = document.getElementById("demo-phone-body");
+                const urlLabel = document.getElementById("phone-url-label");
+                VeriTag.clear(body);
+
+                if (currentScenario.id === "fake") {
+                    urlLabel.textContent = "verify.veritag.local/s/VTFAKE9999";
+                    body.appendChild(VeriTag.el("div", { class: "vt-status-box danger", style: "text-align:center; padding:26px 16px;" }, [
+                        VeriTag.el("div", { style: "font-size:2rem; font-weight:900; margin-bottom:8px;", text: "✕" }),
+                        VeriTag.el("h3", { style: "margin:0 0 8px; font-size:1.05rem;", text: "Không xác thực được" }),
+                        VeriTag.el("p", {
+                            class: "vt-small",
+                            style: "margin:0;",
+                            text: "Mã này không có trên hệ thống của VeriTag. Có thể là hàng giả, vui lòng không sử dụng và gửi phản ánh ngay."
+                        })
+                    ]));
+                    body.appendChild(VeriTag.el("a", {
+                        href: "/s/VTDEMO0002#khieu-nai",
+                        class: "vt-btn vt-btn-danger vt-btn-sm vt-btn-block",
+                        text: "Gửi phản ánh nghi hàng giả"
+                    }));
+                    return;
+                }
+
+                urlLabel.textContent = "verify.veritag.local/s/VT" + currentProduct.id.toUpperCase() + "01";
+
+                const banner = VeriTag.el("div", { class: "demo-prod-banner", style: "background:" + currentProduct.gradient }, [
+                    VeriTag.el("span", { style: "font-size:0.75rem; opacity:0.9;", text: currentProduct.brand }),
+                    VeriTag.el("span", { style: "font-size:0.95rem; margin-top:4px;", text: currentProduct.name })
+                ]);
+
+                const headCard = VeriTag.el("div", { class: "vt-card-flat", style: "text-align:center; padding:14px;" }, [
+                    banner,
+                    VeriTag.el("div", { class: "vt-mt-1" }, [
+                        VeriTag.el("span", { class: "vt-verified-pill", text: "✓ Verified by VeriTag" })
+                    ]),
+                    VeriTag.el("h3", { style: "margin:8px 0 2px; font-size:0.98rem; color:#0a2558;", text: currentProduct.name }),
+                    VeriTag.el("div", { class: "vt-small vt-muted", text: "Thương hiệu: " + currentProduct.brand })
+                ]);
+                body.appendChild(headCard);
+
+                if (currentScenario.id === "first") {
+                    body.appendChild(VeriTag.el("div", { class: "vt-status-box ok" }, [
+                        VeriTag.el("strong", { style: "display:block; margin-bottom:4px;", text: "✓ Sản phẩm đã được kích hoạt thành công" }),
+                        VeriTag.el("div", { class: "vt-small", text: "Kích hoạt lúc: " + new Date().toLocaleTimeString("vi-VN") + " hôm nay" }),
+                        VeriTag.el("div", { class: "vt-small", text: "Kích hoạt bởi: Khách hàng xác thực lần đầu" })
+                    ]));
+                } else {
+                    body.appendChild(VeriTag.el("div", { class: "vt-status-box danger" }, [
+                        VeriTag.el("strong", { style: "display:block; margin-bottom:4px;", text: "⚠ Sản phẩm đã được quét, vui lòng liên hệ hỗ trợ" }),
+                        VeriTag.el("div", { class: "vt-small", text: "Hệ thống ghi nhận mã này đã được quét trước đó từ thiết bị khác. Hãy nhập mã PIN lớp cào để đối chiếu." })
+                    ]));
+                }
+
+                const scanCount = currentScenario.id === "first" ? "1" : "2";
+                body.appendChild(VeriTag.el("div", { class: "vt-card-flat", style: "padding:12px 14px;" }, [
+                    VeriTag.el("div", { class: "vt-small", text: "Barcode: " + currentProduct.barcode }),
+                    VeriTag.el("div", { style: "display:flex; justify-content:space-between; margin-top:8px; font-size:0.84rem;" }, [
+                        VeriTag.el("span", { text: "Lượt quét: " + scanCount }),
+                        VeriTag.el("span", { text: "Tổng SP đã quét: " + currentProduct.totalScanned })
+                    ])
+                ]));
+
+                body.appendChild(VeriTag.el("div", { class: "vt-card-flat", style: "padding:12px 14px;" }, [
+                    VeriTag.el("strong", { style: "display:block; color:#0a2558; margin-bottom:6px; font-size:0.9rem;", text: "Thông tin sản phẩm" }),
+                    VeriTag.el("div", { class: "vt-small vt-muted", text: "Mã hàng: " + currentProduct.sku }),
+                    VeriTag.el("div", { class: "vt-small vt-muted", text: "Quy cách: " + currentProduct.spec }),
+                    VeriTag.el("div", { class: "vt-small vt-muted", text: "Năm sản xuất: " + currentProduct.year }),
+                    VeriTag.el("div", { class: "vt-small vt-muted", text: "Xuất xứ: " + currentProduct.origin })
+                ]));
+
+                const phoneInput = VeriTag.el("input", {
+                    type: "tel",
+                    class: "vt-input",
+                    placeholder: "Nhập số điện thoại nhận điểm...",
+                    style: "padding:8px 10px; font-size:0.84rem;"
+                });
+                const claimBtn = VeriTag.el("button", {
+                    type: "button",
+                    class: "vt-btn vt-btn-primary vt-btn-sm",
+                    text: "Nhận điểm",
+                    onClick: () => {
+                        VeriTag.toast("Chế độ demo mô phỏng nhận điểm thành công! Hãy mở trang /s/VTDEMO0001 để thử dữ liệu thật.", "success");
+                    }
+                });
+                body.appendChild(VeriTag.el("div", { class: "vt-card-flat", style: "padding:12px 14px;" }, [
+                    VeriTag.el("strong", { style: "display:block; color:#0a2558; margin-bottom:8px; font-size:0.9rem;", text: "Tích điểm đổi quà" }),
+                    VeriTag.el("div", { style: "display:flex; gap:8px;" }, [phoneInput, claimBtn])
+                ]));
+            }
+
+            renderControls();
+            renderPhone();
+        })();
+    </script>
+</body>
+</html>

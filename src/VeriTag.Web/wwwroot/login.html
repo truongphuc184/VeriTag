@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập &amp; Đăng ký — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css">
+</head>
+<body style="background:var(--vt-ice);">
+    <div id="vt-header-mount"></div>
+
+    <main class="vt-section-sm">
+        <div class="vt-container" style="max-width:680px;">
+            <div class="vt-section-header" style="margin-bottom:22px;">
+                <span class="vt-kicker">CỔNG ĐĂNG NHẬP ĐA VAI TRÒ</span>
+                <h1 class="vt-title">Tài khoản VeriTag</h1>
+                <p class="vt-lead">Hỗ trợ Khách hàng, Đối tác chuỗi cung ứng (Doanh nghiệp SX · NPP · Đại lý) và Quản trị viên.</p>
+            </div>
+
+            <section class="vt-card">
+                <div id="auth-tabs" class="vt-tabs">
+                    <button type="button" class="vt-tab active" data-tab="login">Đăng nhập</button>
+                    <button type="button" class="vt-tab" data-tab="customer-register">Đăng ký Khách hàng</button>
+                    <button type="button" class="vt-tab" data-tab="partner-register">Đăng ký Đối tác</button>
+                </div>
+
+                <!-- TAB 1: ĐĂNG NHẬP -->
+                <div id="pane-login">
+                    <form id="login-form">
+                        <div class="vt-field">
+                            <label for="login-email">Email</label>
+                            <input id="login-email" type="email" class="vt-input" placeholder="name@veritag.local" required>
+                        </div>
+                        <div class="vt-field">
+                            <label for="login-password">Mật khẩu</label>
+                            <input id="login-password" type="password" class="vt-input" placeholder="Nhập mật khẩu..." required>
+                        </div>
+                        <div id="mfa-field" class="vt-field vt-hidden">
+                            <label for="login-otp">Mã OTP 6 số (MFA)</label>
+                            <input id="login-otp" type="text" maxlength="6" class="vt-input" placeholder="Nhập 6 số OTP...">
+                        </div>
+                        <button id="btn-login-submit" type="submit" class="vt-btn vt-btn-primary vt-btn-block">Đăng nhập</button>
+                    </form>
+
+                    <!-- CỤM NÚT ĐIỀN NHANH TÀI KHOẢN DEMO DEV -->
+                    <div class="vt-card-flat vt-mt-3" style="background:var(--vt-ice);">
+                        <strong class="vt-small" style="color:#0a2558; display:block; margin-bottom:8px;">Điền nhanh tài khoản Demo (Development):</strong>
+                        <div id="dev-quick-accounts" class="vt-cta-row"></div>
+                        <p class="vt-small vt-muted vt-mt-1" style="margin-bottom:0;">Mật khẩu demo chung: <code>VeriTagDemo@2026!</code></p>
+                    </div>
+                </div>
+
+                <!-- TAB 2: ĐĂNG KÝ KHÁCH HÀNG -->
+                <div id="pane-customer-register" class="vt-hidden">
+                    <form id="reg-customer-form">
+                        <div class="vt-field">
+                            <label for="rc-name">Họ và tên</label>
+                            <input id="rc-name" type="text" class="vt-input" required>
+                        </div>
+                        <div class="vt-grid-2">
+                            <div class="vt-field">
+                                <label for="rc-email">Email</label>
+                                <input id="rc-email" type="email" class="vt-input" required>
+                            </div>
+                            <div class="vt-field">
+                                <label for="rc-phone">Số điện thoại</label>
+                                <input id="rc-phone" type="tel" class="vt-input" placeholder="090...">
+                            </div>
+                        </div>
+                        <div class="vt-field">
+                            <label for="rc-password">Mật khẩu (tối thiểu 8 ký tự)</label>
+                            <input id="rc-password" type="password" minlength="8" class="vt-input" required>
+                        </div>
+                        <button type="submit" class="vt-btn vt-btn-primary vt-btn-block">Tạo tài khoản Khách hàng</button>
+                    </form>
+                </div>
+
+                <!-- TAB 3: ĐĂNG KÝ ĐỐI TÁC -->
+                <div id="pane-partner-register" class="vt-hidden">
+                    <form id="reg-partner-form">
+                        <div class="vt-grid-2">
+                            <div class="vt-field">
+                                <label for="rp-plan">Gói dịch vụ VeriTag</label>
+                                <select id="rp-plan" class="vt-select" required>
+                                    <option value="MINI_QR">MINI QR (Từ 3.500.000đ)</option>
+                                    <option value="BRAND_QR">BRAND QR (Từ 8.000.000đ)</option>
+                                    <option value="GROWTH_QR" selected>GROWTH QR (Từ 12.000.000đ — Khuyên dùng)</option>
+                                    <option value="DISTRIBUTION_QR">DISTRIBUTION QR (Từ 30.000.000đ+)</option>
+                                </select>
+                            </div>
+                            <div class="vt-field">
+                                <label for="rp-type">Loại đối tác</label>
+                                <select id="rp-type" class="vt-select" required>
+                                    <option value="DOANH_NGHIEP_SX">Doanh nghiệp sản xuất</option>
+                                    <option value="NHA_PHAN_PHOI">Nhà phân phối</option>
+                                    <option value="DAI_LY_BAN_LE">Đại lý bán lẻ chính hãng</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="vt-grid-2">
+                            <div class="vt-field">
+                                <label for="rp-company">Tên đơn vị / Doanh nghiệp</label>
+                                <input id="rp-company" type="text" class="vt-input" required>
+                            </div>
+                            <div class="vt-field">
+                                <label for="rp-mst">Mã số thuế</label>
+                                <input id="rp-mst" type="text" class="vt-input" required>
+                            </div>
+                        </div>
+                        <div class="vt-grid-2">
+                            <div class="vt-field">
+                                <label for="rp-name">Người đại diện</label>
+                                <input id="rp-name" type="text" class="vt-input" required>
+                            </div>
+                            <div class="vt-field">
+                                <label for="rp-phone">SĐT liên hệ</label>
+                                <input id="rp-phone" type="tel" class="vt-input">
+                            </div>
+                        </div>
+                        <div class="vt-grid-2">
+                            <div class="vt-field">
+                                <label for="rp-email">Email đăng nhập</label>
+                                <input id="rp-email" type="email" class="vt-input" required>
+                            </div>
+                            <div class="vt-field">
+                                <label for="rp-password">Mật khẩu (tối thiểu 8 ký tự)</label>
+                                <input id="rp-password" type="password" minlength="8" class="vt-input" required>
+                            </div>
+                        </div>
+                        <div class="vt-grid-2">
+                            <div class="vt-field">
+                                <label for="rp-province">Tỉnh / Thành phố</label>
+                                <input id="rp-province" type="text" class="vt-input" placeholder="Hà Nội / TP. Hồ Chí Minh" required>
+                            </div>
+                            <div class="vt-field">
+                                <label for="rp-address">Địa chỉ trụ sở / Cửa hàng</label>
+                                <input id="rp-address" type="text" class="vt-input" required>
+                            </div>
+                        </div>
+                        <div class="vt-field">
+                            <label for="rp-shipping">Mô tả giao hàng (nếu là Đại lý bán chính hãng)</label>
+                            <input id="rp-shipping" type="text" class="vt-input" placeholder="Ví dụ: Giao nội thành 2h, hỗ trợ kiểm tra tem VeriTag...">
+                        </div>
+                        <button type="submit" class="vt-btn vt-btn-navy vt-btn-block">Gửi hồ sơ đăng ký Đối tác</button>
+                    </form>
+                    <div id="rp-result" class="vt-mt-2"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div id="vt-footer-mount"></div>
+
+    <script src="/js/common.js"></script>
+    <script>
+        (() => {
+            "use strict";
+            VeriTag.initShell("login");
+
+            const params = new URLSearchParams(window.location.search);
+            const rawReturnUrl = params.get("returnUrl") || "";
+            const safeReturnUrl = (rawReturnUrl.startsWith("/") && !rawReturnUrl.startsWith("//")) ? rawReturnUrl : "";
+
+            function switchTab(tabId) {
+                document.querySelectorAll("#auth-tabs .vt-tab").forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.tab === tabId);
+                });
+                document.getElementById("pane-login").classList.toggle("vt-hidden", tabId !== "login");
+                document.getElementById("pane-customer-register").classList.toggle("vt-hidden", tabId !== "customer-register");
+                document.getElementById("pane-partner-register").classList.toggle("vt-hidden", tabId !== "partner-register");
+            }
+
+            document.querySelectorAll("#auth-tabs .vt-tab").forEach((btn) => {
+                btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+            });
+
+            const initialTab = params.get("tab");
+            if (initialTab === "customer-register" || initialTab === "partner-register") {
+                switchTab(initialTab);
+            }
+
+            const planParam = (params.get("plan") || "").toUpperCase();
+            if (["MINI_QR", "BRAND_QR", "GROWTH_QR", "DISTRIBUTION_QR"].includes(planParam)) {
+                document.getElementById("rp-plan").value = planParam;
+            }
+
+            // Nút điền nhanh tài khoản demo dev
+            const demoAccounts = [
+                { label: "Khách hàng (khach1)", email: "khach1@veritag.local" },
+                { label: "Admin", email: "admin@veritag.local" },
+                { label: "DN sản xuất", email: "dnsx1@veritag.local" },
+                { label: "Nhà phân phối", email: "npp1@veritag.local" },
+                { label: "Đại lý HN", email: "daily.hn@veritag.local" }
+            ];
+            const devBox = document.getElementById("dev-quick-accounts");
+            for (const acc of demoAccounts) {
+                devBox.appendChild(VeriTag.el("button", {
+                    type: "button",
+                    class: "vt-btn vt-btn-outline vt-btn-sm",
+                    text: acc.label,
+                    onClick: () => {
+                        switchTab("login");
+                        document.getElementById("login-email").value = acc.email;
+                        document.getElementById("login-password").value = "VeriTagDemo@2026!";
+                        VeriTag.toast("Đã điền sẵn " + acc.email + ". Bấm Đăng nhập để vào hệ thống.", "info", 2600);
+                    }
+                }));
+            }
+
+            function redirectAfterAuth(authData) {
+                if (safeReturnUrl) {
+                    window.location.href = safeReturnUrl;
+                    return;
+                }
+                const portal = VeriTag.getPortalMeta(authData.vaiTro);
+                window.location.href = portal.href;
+            }
+
+            document.getElementById("login-form").addEventListener("submit", async (ev) => {
+                ev.preventDefault();
+                const btn = document.getElementById("btn-login-submit");
+                btn.disabled = true;
+                const otpVal = document.getElementById("login-otp").value.trim();
+                const res = await VeriTag.apiFetch("/api/auth/login", {
+                    method: "POST",
+                    body: {
+                        email: document.getElementById("login-email").value.trim(),
+                        matKhau: document.getElementById("login-password").value,
+                        otpCode: otpVal || null
+                    }
+                });
+                btn.disabled = false;
+
+                if (!res.ok) {
+                    if (res.data && res.data.yeuCauMfa) {
+                        document.getElementById("mfa-field").classList.remove("vt-hidden");
+                    }
+                    return;
+                }
+
+                VeriTag.setAuth(res.data);
+                VeriTag.toast("Đăng nhập thành công! Xin chào " + res.data.hoTen, "success");
+                redirectAfterAuth(res.data);
+            });
+
+            document.getElementById("reg-customer-form").addEventListener("submit", async (ev) => {
+                ev.preventDefault();
+                const res = await VeriTag.apiFetch("/api/auth/register-customer", {
+                    method: "POST",
+                    body: {
+                        hoTen: document.getElementById("rc-name").value.trim(),
+                        email: document.getElementById("rc-email").value.trim(),
+                        soDienThoai: document.getElementById("rc-phone").value.trim() || null,
+                        matKhau: document.getElementById("rc-password").value
+                    }
+                });
+                if (!res.ok) return;
+                VeriTag.setAuth(res.data);
+                VeriTag.toast("Đăng ký tài khoản Khách hàng thành công!", "success");
+                redirectAfterAuth(res.data);
+            });
+
+            document.getElementById("reg-partner-form").addEventListener("submit", async (ev) => {
+                ev.preventDefault();
+                const res = await VeriTag.apiFetch("/api/auth/register-partner", {
+                    method: "POST",
+                    body: {
+                        goiDichVu: document.getElementById("rp-plan").value,
+                        loaiDoiTac: document.getElementById("rp-type").value,
+                        tenDonVi: document.getElementById("rp-company").value.trim(),
+                        maSoThue: document.getElementById("rp-mst").value.trim(),
+                        hoTen: document.getElementById("rp-name").value.trim(),
+                        soDienThoai: document.getElementById("rp-phone").value.trim() || null,
+                        soDienThoaiLienHe: document.getElementById("rp-phone").value.trim() || null,
+                        email: document.getElementById("rp-email").value.trim(),
+                        matKhau: document.getElementById("rp-password").value,
+                        tinhThanh: document.getElementById("rp-province").value.trim(),
+                        diaChi: document.getElementById("rp-address").value.trim(),
+                        moTaGiaoHang: document.getElementById("rp-shipping").value.trim() || null
+                    }
+                });
+                if (!res.ok) return;
+                const host = document.getElementById("rp-result");
+                VeriTag.clear(host);
+                host.appendChild(VeriTag.el("div", { class: "vt-status-box ok" }, [
+                    VeriTag.el("strong", { text: "Đăng ký đối tác thành công — Chờ Admin duyệt" }),
+                    VeriTag.el("div", { class: "vt-small vt-mt-1", text: res.data.message })
+                ]));
+                document.getElementById("reg-partner-form").reset();
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cổng Khách hàng &amp; Ví E-Voucher — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css">
+    <style>
+        .cust-stats-wrap {
+            margin-top: -38px;
+        }
+        .cust-stat-box {
+            background: #fff;
+            border: 1px solid var(--vt-border);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--vt-shadow);
+            text-align: center;
+        }
+        .cust-stat-val {
+            font-size: 1.65rem;
+            font-weight: 900;
+            color: var(--vt-primary);
+            line-height: 1.1;
+        }
+        .cust-stat-lbl {
+            font-size: 0.82rem;
+            color: var(--vt-muted);
+            margin-top: 4px;
+        }
+        .points-highlight {
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border: 1px solid #fde68a;
+            border-radius: 18px;
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .voucher-qr-canvas {
+            width: 136px;
+            height: 136px;
+            border: 1px solid var(--vt-border);
+            border-radius: 12px;
+            background: #fff;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body style="background:var(--vt-ice);">
+    <div id="vt-header-mount"></div>
+
+    <section class="vt-customer-hero">
+        <div class="vt-container" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+            <div style="display:flex; align-items:center; gap:14px;">
+                <div id="cust-avatar" class="vt-avatar">KH</div>
+                <div>
+                    <h1 id="cust-name" style="margin:0; font-size:1.5rem;">Cổng Khách hàng VeriTag</h1>
+                    <div id="cust-sub" class="vt-small" style="opacity:0.9;">Đăng nhập tài khoản Khách hàng để quản lý điểm thưởng, E-Voucher và bảo hành.</div>
+                </div>
+            </div>
+            <div class="vt-cta-row">
+                <a href="/quet-qr.html" class="vt-btn vt-btn-gold btn-sm">Quét tem nhận điểm</a>
+            </div>
+        </div>
+    </section>
+
+    <main class="vt-container cust-stats-wrap" style="padding-bottom:44px;">
+        <div id="cust-guard" class="vt-card vt-hidden" style="text-align:center; padding:32px;"></div>
+
+        <div id="cust-main" class="vt-hidden">
+            <!-- THẺ 4 CHỈ SỐ THỐNG KÊ -->
+            <div class="vt-grid-4">
+                <div class="cust-stat-box">
+                    <div id="stat-scanned" class="cust-stat-val">0</div>
+                    <div class="cust-stat-lbl">Số mã đã quét</div>
+                </div>
+                <div class="cust-stat-box">
+                    <div id="stat-products" class="cust-stat-val">0</div>
+                    <div class="cust-stat-lbl">Số sản phẩm</div>
+                </div>
+                <div class="cust-stat-box">
+                    <div id="stat-points" class="cust-stat-val">0</div>
+                    <div class="cust-stat-lbl">Điểm tích lũy</div>
+                </div>
+                <div class="cust-stat-box">
+                    <div id="stat-vouchers" class="cust-stat-val">0</div>
+                    <div class="cust-stat-lbl">Số E-Voucher</div>
+                </div>
+            </div>
+
+            <!-- THẺ ĐIỂM NỔI BẬT -->
+            <div class="points-highlight vt-mt-2">
+                <div>
+                    <div class="vt-small" style="color:#92400e; font-weight:700;">★ SỐ DƯ ĐIỂM THƯỞNG HIỆN CÓ</div>
+                    <div style="font-size:1.85rem; font-weight:900; color:#78350f;">
+                        <span id="highlight-points">0</span> <span style="font-size:1rem; font-weight:700;">điểm</span>
+                    </div>
+                    <div id="highlight-total-earned" class="vt-small" style="color:#92400e;"></div>
+                </div>
+                <div class="vt-cta-row">
+                    <button id="btn-jump-rewards" type="button" class="vt-btn vt-btn-primary">Đổi quà ngay</button>
+                    <button id="btn-jump-vouchers" type="button" class="vt-btn vt-btn-outline">Mở ví E-Voucher</button>
+                </div>
+            </div>
+
+            <!-- 4 TAB CHỨC NĂNG -->
+            <section class="vt-card vt-mt-3">
+                <div id="cust-tabs" class="vt-tabs"></div>
+                <div id="cust-tab-body"></div>
+            </section>
+        </div>
+    </main>
+
+    <div id="vt-footer-mount"></div>
+
+    <script src="/vendor/qrcode.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        (() => {
+            "use strict";
+            VeriTag.initShell("customer");
+
+            const guardEl = document.getElementById("cust-guard");
+            const mainEl = document.getElementById("cust-main");
+            const tabsHost = document.getElementById("cust-tabs");
+            const tabBody = document.getElementById("cust-tab-body");
+
+            const auth = VeriTag.getAuth();
+            if (!auth || auth.vaiTro !== "KHACH_HANG") {
+                guardEl.classList.remove("vt-hidden");
+                guardEl.appendChild(VeriTag.el("h2", { style: "margin:0 0 8px; color:#0a2558;", text: "Yêu cầu đăng nhập tài khoản Khách hàng" }));
+                guardEl.appendChild(VeriTag.el("p", {
+                    class: "vt-muted",
+                    text: auth ? ("Bạn đang đăng nhập với vai trò " + auth.vaiTro + ". Vui lòng đăng nhập bằng tài khoản Khách hàng (vd: khach1@veritag.local).") : "Hãy đăng nhập hoặc đăng ký tài khoản Khách hàng để sử dụng ví điểm và E-Voucher."
+                }));
+                guardEl.appendChild(VeriTag.el("a", {
+                    href: "/login.html?returnUrl=/customer.html",
+                    class: "vt-btn vt-btn-primary",
+                    text: "Đi tới trang Đăng nhập"
+                }));
+                return;
+            }
+
+            mainEl.classList.remove("vt-hidden");
+
+            const tabs = [
+                { id: "rewards", label: "Đổi quà & E-Voucher" },
+                { id: "vouchers", label: "Ví E-Voucher của tôi" },
+                { id: "history", label: "Lịch sử quét & điểm" },
+                { id: "warranty", label: "Yêu cầu bảo hành 3 bước" }
+            ];
+
+            let activeTab = "rewards";
+            let profileData = null;
+            let rewardsData = [];
+
+            function renderTabs() {
+                VeriTag.clear(tabsHost);
+                for (const t of tabs) {
+                    tabsHost.appendChild(VeriTag.el("button", {
+                        type: "button",
+                        class: "vt-tab" + (t.id === activeTab ? " active" : ""),
+                        text: t.label,
+                        onClick: () => {
+                            activeTab = t.id;
+                            renderTabs();
+                            renderTabBody();
+                        }
+                    }));
+                }
+            }
+
+            function renderStepper(statusCode) {
+                const steps = [
+                    { code: "YEU_CAU", label: "1. Yêu cầu" },
+                    { code: "DANG_XU_LY", label: "2. Đang xử lý" },
+                    { code: "HOAN_THANH", label: "3. Hoàn thành" }
+                ];
+                const idxMap = { YEU_CAU: 0, DANG_XU_LY: 1, HOAN_THANH: 2 };
+                const activeIdx = idxMap[statusCode] ?? -1;
+                return VeriTag.el("div", { class: "vt-stepper" }, steps.map((st, idx) => {
+                    let cls = "vt-step";
+                    if (statusCode === "HOAN_THANH" || idx < activeIdx) cls += " done";
+                    else if (idx === activeIdx) cls += " current";
+                    return VeriTag.el("div", { class: cls, text: st.label });
+                }));
+            }
+
+            function renderTabBody() {
+                VeriTag.clear(tabBody);
+                if (!profileData) return;
+
+                if (activeTab === "rewards") {
+                    const grid = VeriTag.el("div", { class: "vt-grid-2" });
+                    const currentPoints = profileData.thongKe.diemHienCo;
+                    for (const r of rewardsData) {
+                        const canRedeem = currentPoints >= r.diemCanDoi && r.tonKho > 0;
+                        const btn = VeriTag.el("button", {
+                            type: "button",
+                            class: "vt-btn vt-btn-primary vt-btn-sm vt-mt-2",
+                            disabled: !canRedeem,
+                            text: r.tonKho <= 0 ? "Hết quà" : (currentPoints < r.diemCanDoi ? "Chưa đủ điểm" : "Đổi ngay (-" + r.diemCanDoi + " điểm)"),
+                            onClick: async () => {
+                                btn.disabled = true;
+                                const res = await VeriTag.apiFetch("/api/customer/rewards/" + r.id + "/redeem", { method: "POST" });
+                                btn.disabled = false;
+                                if (res.ok && res.data) {
+                                    VeriTag.toast("Đổi thành công E-Voucher " + res.data.maVoucher + "!", "success", 5000);
+                                    await loadAll();
+                                    activeTab = "vouchers";
+                                    renderTabs();
+                                    renderTabBody();
+                                }
+                            }
+                        });
+
+                        grid.appendChild(VeriTag.el("div", { class: "vt-card-flat" }, [
+                            VeriTag.el("div", { style: "display:flex; justify-content:space-between; gap:8px; align-items:center;" }, [
+                                VeriTag.el("span", { class: "vt-badge vt-badge-blue", text: r.loaiQua }),
+                                VeriTag.el("span", { class: "vt-badge vt-badge-amber", text: r.diemCanDoi + " điểm" })
+                            ]),
+                            VeriTag.el("h3", { style: "margin:10px 0 4px; font-size:1.02rem; color:#0a2558;", text: r.tenQua }),
+                            VeriTag.el("div", { class: "vt-small", style: "font-weight:700; color:#0b5ed7;", text: "Giá trị: " + r.giaTriHienThi }),
+                            VeriTag.el("div", { class: "vt-small vt-muted vt-mt-1", text: "Tồn kho: " + r.tonKho + " • Hạn dùng: " + r.hanSuDungNgay + " ngày" }),
+                            r.moTa ? VeriTag.el("p", { class: "vt-small vt-muted vt-mt-1", style: "margin-bottom:0;", text: r.moTa }) : null,
+                            btn
+                        ]));
+                    }
+                    tabBody.appendChild(grid);
+                    return;
+                }
+
+                if (activeTab === "vouchers") {
+                    const vouchers = profileData.viEvoucher || [];
+                    if (vouchers.length === 0) {
+                        tabBody.appendChild(VeriTag.el("p", { class: "vt-muted", text: "Bạn chưa có E-Voucher nào. Hãy đổi điểm ở tab Đổi quà & E-Voucher." }));
+                        return;
+                    }
+                    const list = VeriTag.el("div", { style: "display:flex; flex-direction:column; gap:14px;" });
+                    for (const v of vouchers) {
+                        const badgeCls = v.trangThai === "CHUA_DUNG" ? "vt-badge vt-badge-green" : (v.trangThai === "DA_DUNG" ? "vt-badge vt-badge-navy" : "vt-badge vt-badge-red");
+                        const statusTxt = v.trangThai === "CHUA_DUNG" ? "Chưa dùng" : (v.trangThai === "DA_DUNG" ? "Đã dùng" : "Hết hạn");
+                        const qrCanvas = VeriTag.el("canvas", { class: "voucher-qr-canvas" });
+
+                        const card = VeriTag.el("div", { class: "vt-card-flat", style: "display:flex; gap:16px; align-items:center; flex-wrap:wrap;" }, [
+                            qrCanvas,
+                            VeriTag.el("div", { style: "flex:1; min-width:220px;" }, [
+                                VeriTag.el("div", { style: "display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap;" }, [
+                                    VeriTag.el("strong", { style: "font-size:1.05rem; color:#0a2558;", text: v.maVoucher }),
+                                    VeriTag.el("span", { class: badgeCls, text: statusTxt })
+                                ]),
+                                VeriTag.el("div", { class: "vt-mt-1", style: "font-weight:700; color:#0b5ed7;", text: v.tenQua + " (" + v.giaTriHienThi + ")" }),
+                                VeriTag.el("div", { class: "vt-small vt-muted vt-mt-1", text: "Phát hành: " + VeriTag.formatDate(v.ngayPhatHanh) + " • Hết hạn: " + VeriTag.formatDate(v.ngayHetHan) }),
+                                v.daiLyXacNhan ? VeriTag.el("div", { class: "vt-small vt-muted", text: "Đã dùng tại: " + v.daiLyXacNhan + " lúc " + VeriTag.formatDateTime(v.thoiGianSuDung) }) : VeriTag.el("div", { class: "vt-small vt-muted", text: "Đưa mã QR này cho đại lý VeriTag quét 1 lần tại quầy." })
+                            ])
+                        ]);
+                        list.appendChild(card);
+                        try {
+                            VeriTag.renderQrToCanvas(qrCanvas, v.maVoucher, 260, v.trangThai === "CHUA_DUNG" ? "#0A2558" : "#64748B", "#FFFFFF");
+                        } catch {}
+                    }
+                    tabBody.appendChild(list);
+                    return;
+                }
+
+                if (activeTab === "history") {
+                    const grid = VeriTag.el("div", { class: "vt-grid-2" });
+
+                    const scanBox = VeriTag.el("div", {}, [
+                        VeriTag.el("h3", { style: "margin:0 0 10px; font-size:1rem; color:#0a2558;", text: "Lịch sử quét tem gần đây" })
+                    ]);
+                    const scans = profileData.lichSuQuet || [];
+                    if (scans.length === 0) {
+                        scanBox.appendChild(VeriTag.el("p", { class: "vt-small vt-muted", text: "Chưa có lượt quét nào gắn với tài khoản của bạn." }));
+                    } else {
+                        for (const s of scans) {
+                            scanBox.appendChild(VeriTag.el("div", { class: "vt-card-flat vt-mt-1", style: "padding:10px 12px;" }, [
+                                VeriTag.el("div", { style: "display:flex; justify-content:space-between; gap:8px;" }, [
+                                    VeriTag.el("a", { href: "/s/" + encodeURIComponent(s.maTem), style: "font-weight:700;", text: s.maTem }),
+                                    VeriTag.el("span", { class: "vt-badge vt-badge-blue", text: s.ketQuaQuet })
+                                ]),
+                                VeriTag.el("div", { class: "vt-small", text: s.tenSanPham }),
+                                VeriTag.el("div", { class: "vt-small vt-muted", text: (s.khuVuc || "—") + " • " + VeriTag.formatDateTime(s.thoiGian) })
+                            ]));
+                        }
+                    }
+
+                    const pointBox = VeriTag.el("div", {}, [
+                        VeriTag.el("h3", { style: "margin:0 0 10px; font-size:1rem; color:#0a2558;", text: "Lịch sử biến động điểm" })
+                    ]);
+                    const pts = profileData.lichSuDiem || [];
+                    if (pts.length === 0) {
+                        pointBox.appendChild(VeriTag.el("p", { class: "vt-small vt-muted", text: "Chưa có giao dịch điểm." }));
+                    } else {
+                        for (const p of pts) {
+                            const positive = p.soDiem >= 0;
+                            pointBox.appendChild(VeriTag.el("div", { class: "vt-card-flat vt-mt-1", style: "padding:10px 12px;" }, [
+                                VeriTag.el("div", { style: "display:flex; justify-content:space-between; gap:8px;" }, [
+                                    VeriTag.el("strong", { style: "color:" + (positive ? "#16a34a" : "#dc2626"), text: (positive ? "+" : "") + p.soDiem + " điểm" }),
+                                    VeriTag.el("span", { class: "vt-small vt-muted", text: VeriTag.formatDateTime(p.thoiGian) })
+                                ]),
+                                VeriTag.el("div", { class: "vt-small vt-mt-1", text: p.moTa })
+                            ]));
+                        }
+                    }
+
+                    grid.appendChild(scanBox);
+                    grid.appendChild(pointBox);
+                    tabBody.appendChild(grid);
+                    return;
+                }
+
+                if (activeTab === "warranty") {
+                    const claims = profileData.yeuCauBaoHanh || [];
+                    if (claims.length === 0) {
+                        tabBody.appendChild(VeriTag.el("p", { class: "vt-muted", text: "Bạn chưa gửi yêu cầu bảo hành nào." }));
+                        return;
+                    }
+                    const wrap = VeriTag.el("div", { style: "display:flex; flex-direction:column; gap:14px;" });
+                    for (const c of claims) {
+                        wrap.appendChild(VeriTag.el("div", { class: "vt-card-flat" }, [
+                            VeriTag.el("div", { style: "display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;" }, [
+                                VeriTag.el("strong", { style: "color:#0a2558;", text: c.maYeuCau + " — " + c.tenSanPham }),
+                                VeriTag.el("span", { class: "vt-badge vt-badge-blue", text: VeriTag.labelClaimStatus(c.trangThai) })
+                            ]),
+                            VeriTag.el("div", { class: "vt-small vt-muted vt-mt-1", text: "Mã tem: " + c.maTem + " • Điểm BH: " + c.diemBaoHanh }),
+                            renderStepper(c.trangThai),
+                            VeriTag.el("div", { class: "vt-small", text: "Lỗi báo cáo: " + c.moTaLoi }),
+                            c.ghiChuXuLy ? VeriTag.el("div", { class: "vt-small vt-muted vt-mt-1", text: "Xử lý: " + c.ghiChuXuLy }) : null
+                        ]));
+                    }
+                    tabBody.appendChild(wrap);
+                }
+            }
+
+            async function loadAll() {
+                const [profRes, rewRes] = await Promise.all([
+                    VeriTag.apiFetch("/api/customer/profile"),
+                    VeriTag.apiFetch("/api/public/rewards")
+                ]);
+                if (!profRes.ok || !profRes.data) return;
+
+                profileData = profRes.data;
+                rewardsData = (rewRes.ok && Array.isArray(rewRes.data)) ? rewRes.data : [];
+
+                const acc = profileData.taiKhoan;
+                const tk = profileData.thongKe;
+
+                document.getElementById("cust-name").textContent = acc.hoTen || acc.email;
+                document.getElementById("cust-sub").textContent = acc.email + (acc.sdtChe ? (" • SĐT: " + acc.sdtChe) : "");
+                const initials = (acc.hoTen || "KH").trim().split(/\s+/).slice(-2).map((w) => w[0]).join("").toUpperCase();
+                document.getElementById("cust-avatar").textContent = initials || "KH";
+
+                document.getElementById("stat-scanned").textContent = String(tk.soMaDaQuet);
+                document.getElementById("stat-products").textContent = String(tk.soSanPham);
+                document.getElementById("stat-points").textContent = String(tk.diemHienCo);
+                document.getElementById("stat-vouchers").textContent = String(tk.soEvoucher);
+                document.getElementById("highlight-points").textContent = String(tk.diemHienCo);
+                document.getElementById("highlight-total-earned").textContent =
+                    "Tổng điểm đã tích lũy từ trước tới nay: " + tk.tongDiemDaNhan + " điểm • E-Voucher chưa dùng: " + tk.soEvoucherChuaDung;
+
+                renderTabs();
+                renderTabBody();
+            }
+
+            document.getElementById("btn-jump-rewards").addEventListener("click", () => {
+                activeTab = "rewards";
+                renderTabs();
+                renderTabBody();
+            });
+            document.getElementById("btn-jump-vouchers").addEventListener("click", () => {
+                activeTab = "vouchers";
+                renderTabs();
+                renderTabBody();
+            });
+
+            loadAll();
+        })();
+    </script>
+</body>
+</html>

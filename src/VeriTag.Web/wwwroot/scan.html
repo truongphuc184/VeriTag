@@ -3,64 +3,226 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VeriTag — Quét &amp; Xác thực tem chính hãng</title>
-    <link rel="stylesheet" href="/css/site.css">
+    <title>Kết quả xác thực tem — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css">
+    <style>
+        .scan-shell {
+            max-width: 660px;
+            margin: 0 auto;
+            padding: 18px 14px 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .scan-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .scan-meta-cell {
+            background: var(--vt-ice);
+            border: 1px solid var(--vt-border);
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+        .scan-meta-cell small {
+            display: block;
+            color: var(--vt-muted);
+            font-size: 0.76rem;
+        }
+        .scan-meta-cell strong {
+            color: var(--vt-navy);
+            font-size: 0.92rem;
+        }
+        .warranty-blue-card {
+            background: linear-gradient(135deg, #0b5ed7, #0a2558);
+            color: #fff;
+            border-radius: 16px;
+            padding: 18px;
+        }
+        .seller-item {
+            border: 1px solid var(--vt-border);
+            border-radius: 14px;
+            padding: 14px;
+            background: #fff;
+        }
+        .seller-item.same-province {
+            border-color: #93c5fd;
+            background: #f5f9ff;
+        }
+    </style>
 </head>
-<body>
-    <header class="vt-header">
-        <div class="vt-container">
-            <h1>VeriTag — Xác thực tem</h1>
-            <p id="scan-tag-subtitle" class="vt-subtitle">Đang chuẩn bị tra cứu mã tem...</p>
-        </div>
-    </header>
-    <main class="vt-container">
-        <section class="vt-card">
-            <h2 id="scan-status-title">Kết quả quét tem</h2>
-            <p id="scan-status-message">Đang gửi yêu cầu xác thực...</p>
-            <div id="scan-details"></div>
+<body class="has-mobile-bnav" style="background:var(--vt-ice);">
+    <div id="vt-header-mount"></div>
+
+    <main class="scan-shell">
+        <!-- 1. THẺ KẾT QUẢ QUÉT -->
+        <section id="scan-hero-card" class="vt-card">
+            <p class="vt-muted" style="margin:0;">Đang tải kết quả xác thực mã tem từ máy chủ VeriTag...</p>
+        </section>
+
+        <!-- 2. KHỐI NHẬP MÃ BÍ MẬT 6 SỐ -->
+        <section id="pin-section" class="vt-card vt-hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <h2 style="margin:0; font-size:1.1rem; color:#0a2558;">Xác thực lớp 2 — Nhập mã bí mật 6 số</h2>
+                <span class="vt-badge vt-badge-blue">Cào lớp phủ bạc</span>
+            </div>
+            <p class="vt-small vt-muted vt-mt-1">Nhập mã PIN 6 chữ số sau lớp phủ cào để xác thực mức cao nhất, xem hành trình chuỗi cung ứng, lịch sử quét và kích hoạt bảo hành.</p>
+
+            <form id="pin-verify-form" style="display:flex; gap:10px; margin-top:12px;">
+                <input id="pin-input" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" class="vt-input" placeholder="Nhập 6 số PIN..." required>
+                <button id="btn-verify-pin" type="submit" class="vt-btn vt-btn-primary" style="white-space:nowrap;">Xác thực PIN</button>
+            </form>
+            <div id="pin-feedback" class="vt-mt-2"></div>
+        </section>
+
+        <!-- 3. TIMELINE HÀNH TRÌNH & LỊCH SỬ QUÉT (MỞ SAU KHI NHẬP PIN ĐÚNG) -->
+        <section id="lich-su" class="vt-card vt-hidden">
+            <h2 style="margin:0 0 12px; font-size:1.1rem; color:#0a2558;">Hành trình nguồn gốc sản phẩm</h2>
+            <div id="journey-timeline" class="vt-timeline"></div>
+
+            <hr style="border:none; border-top:1px solid var(--vt-border); margin:20px 0;">
+            <h3 style="margin:0 0 8px; font-size:1rem; color:#0a2558;">Lịch sử quét mã này</h3>
+            <p id="scan-history-summary" class="vt-small vt-muted" style="margin:0 0 12px;"></p>
+            <div id="scan-history-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </section>
+
+        <!-- 4. BẢO HÀNH ĐIỆN TỬ 3 BƯỚC -->
+        <section id="bao-hanh" class="vt-card vt-hidden">
+            <h2 style="margin:0 0 12px; font-size:1.1rem; color:#0a2558;">Bảo hành điện tử 3 bước</h2>
+            <div id="warranty-panel"></div>
+
+            <div class="vt-mt-3" style="border-top:1px solid var(--vt-border); padding-top:16px;">
+                <h3 style="margin:0 0 8px; font-size:0.98rem; color:#0a2558;">Tra cứu tiến độ phiếu bảo hành</h3>
+                <form id="claim-track-form" style="display:flex; gap:8px;">
+                    <input id="claim-code-input" type="text" class="vt-input" placeholder="Nhập mã yêu cầu (vd: BH-0127)">
+                    <button type="submit" class="vt-btn vt-btn-outline">Tra cứu</button>
+                </form>
+                <div id="claim-track-result" class="vt-mt-2"></div>
+            </div>
+        </section>
+
+        <!-- 5. TÍCH ĐIỂM ĐỔI QUÀ -->
+        <section id="tich-diem" class="vt-card vt-hidden">
+            <h2 style="margin:0 0 8px; font-size:1.1rem; color:#0a2558;">Tích điểm đổi quà VeriTag</h2>
+            <p id="points-desc" class="vt-small vt-muted" style="margin:0 0 12px;"></p>
+            <div id="points-action-area"></div>
+        </section>
+
+        <!-- 6. MUA SẢN PHẨM CHÍNH HÃNG -->
+        <section id="mua-chinh-hang" class="vt-card vt-hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <h2 style="margin:0; font-size:1.1rem; color:#0a2558;">Mua sản phẩm chính hãng</h2>
+                <span class="vt-badge vt-badge-amber">VeriTag chỉ chuyển đơn, không thu tiền hộ</span>
+            </div>
+            <div id="sellers-list" style="display:flex; flex-direction:column; gap:10px; margin-top:12px;"></div>
+
+            <div class="vt-mt-3" style="border-top:1px solid var(--vt-border); padding-top:16px;">
+                <h3 style="margin:0 0 8px; font-size:0.98rem; color:#0a2558;">Đặt mua chuyển đơn tới đại lý chính hãng</h3>
+                <form id="forward-order-form">
+                    <div class="vt-field">
+                        <label for="order-seller">Chọn đại lý bán chính hãng</label>
+                        <select id="order-seller" class="vt-select" required></select>
+                    </div>
+                    <div class="vt-grid-2">
+                        <div class="vt-field">
+                            <label for="order-name">Họ tên người nhận</label>
+                            <input id="order-name" type="text" class="vt-input" required>
+                        </div>
+                        <div class="vt-field">
+                            <label for="order-phone">Số điện thoại liên hệ</label>
+                            <input id="order-phone" type="tel" class="vt-input" required>
+                        </div>
+                    </div>
+                    <div class="vt-grid-2">
+                        <div class="vt-field">
+                            <label for="order-address">Địa chỉ giao hàng</label>
+                            <input id="order-address" type="text" class="vt-input" required>
+                        </div>
+                        <div class="vt-field">
+                            <label for="order-qty">Số lượng</label>
+                            <input id="order-qty" type="number" min="1" max="100" value="1" class="vt-input" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="vt-btn vt-btn-primary vt-btn-block">Gửi đơn chuyển tiếp tới đại lý</button>
+                </form>
+                <div id="order-submit-result" class="vt-mt-2"></div>
+            </div>
+
+            <div class="vt-mt-3" style="border-top:1px solid var(--vt-border); padding-top:16px;">
+                <h3 style="margin:0 0 8px; font-size:0.98rem; color:#0a2558;">Theo dõi đơn đặt mua</h3>
+                <form id="order-track-form" class="vt-grid-2" style="gap:8px;">
+                    <input id="track-order-code" type="text" class="vt-input" placeholder="Mã đơn (vd: DCM-2026-0001)" required>
+                    <div style="display:flex; gap:8px;">
+                        <input id="track-order-last4" type="text" maxlength="4" class="vt-input" placeholder="4 số cuối SĐT" required>
+                        <button type="submit" class="vt-btn vt-btn-outline">Tra</button>
+                    </div>
+                </form>
+                <div id="order-track-result" class="vt-mt-2"></div>
+            </div>
+        </section>
+
+        <!-- 7. GỬI PHẢN ÁNH, KHIẾU NẠI -->
+        <section id="khieu-nai" class="vt-card">
+            <h2 style="margin:0 0 8px; font-size:1.1rem; color:#0a2558;">Gửi phản ánh, khiếu nại</h2>
+            <p class="vt-small vt-muted" style="margin:0 0 12px;">Báo ngay cho VeriTag nếu bạn nghi ngờ hàng giả, tem mờ/rách hoặc thông tin không khớp bao bì.</p>
+
+            <form id="complaint-form">
+                <div class="vt-field">
+                    <label for="comp-type">Loại phản ánh</label>
+                    <select id="comp-type" class="vt-select" required>
+                        <option value="NGHI_HANG_GIA">Nghi ngờ hàng giả / nhân bản tem</option>
+                        <option value="TEM_HONG_MO">Tem bị hỏng, rách hoặc mờ không quét được</option>
+                        <option value="SAI_THONG_TIN">Thông tin sản phẩm sai lệch so với bao bì</option>
+                        <option value="BAO_HANH">Vấn đề bảo hành / dịch vụ đại lý</option>
+                    </select>
+                </div>
+                <div class="vt-field">
+                    <label for="comp-title">Tiêu đề phản ánh</label>
+                    <input id="comp-title" type="text" class="vt-input" placeholder="Tóm tắt ngắn gọn vấn đề..." required>
+                </div>
+                <div class="vt-field">
+                    <label for="comp-content">Nội dung chi tiết</label>
+                    <textarea id="comp-content" class="vt-textarea" rows="3" placeholder="Mô tả nơi mua, tình trạng tem..." required></textarea>
+                </div>
+                <div class="vt-grid-2">
+                    <div class="vt-field">
+                        <label for="comp-phone">Số điện thoại liên hệ (sẽ được che giữa)</label>
+                        <input id="comp-phone" type="tel" class="vt-input" placeholder="090...">
+                    </div>
+                    <div class="vt-field">
+                        <label for="comp-image">Ảnh minh chứng (JPG/PNG/WEBP ≤ 5MB)</label>
+                        <input id="comp-image" type="file" accept=".jpg,.jpeg,.png,.webp" class="vt-input">
+                    </div>
+                </div>
+                <button type="submit" class="vt-btn vt-btn-navy vt-btn-block">Gửi phản ánh</button>
+            </form>
+            <div id="complaint-result" class="vt-mt-2"></div>
+
+            <div class="vt-mt-3" style="border-top:1px solid var(--vt-border); padding-top:16px;">
+                <h3 style="margin:0 0 8px; font-size:0.98rem; color:#0a2558;">Tra cứu mã phản ánh (Ticket)</h3>
+                <form id="ticket-track-form" style="display:flex; gap:8px;">
+                    <input id="ticket-code-input" type="text" class="vt-input" placeholder="Nhập mã ticket (vd: TK-1001)">
+                    <button type="submit" class="vt-btn vt-btn-outline">Tra cứu</button>
+                </form>
+                <div id="ticket-track-result" class="vt-mt-2"></div>
+            </div>
         </section>
     </main>
-    <script>
-        (() => {
-            "use strict";
-            const parts = window.location.pathname.split("/").filter(Boolean);
-            const maTem = parts.length >= 2 && parts[0].toLowerCase() === "s"
-                ? decodeURIComponent(parts[1])
-                : new URLSearchParams(window.location.search).get("maTem") || "";
 
-            const subtitle = document.getElementById("scan-tag-subtitle");
-            const msgEl = document.getElementById("scan-status-message");
-            const detailsEl = document.getElementById("scan-details");
+    <!-- BOTTOM NAVIGATION 5 NÚT CỐ ĐỊNH TRÊN ĐIỆN THOẠI -->
+    <nav class="vt-bottom-nav fixed-mobile" aria-label="Điều hướng nhanh điện thoại">
+        <a href="/customer.html" class="vt-bnav-btn"><span>👤</span><span>Cá nhân</span></a>
+        <a href="#lich-su" class="vt-bnav-btn"><span>🕒</span><span>Lịch sử</span></a>
+        <a href="/quet-qr.html" class="vt-bnav-btn vt-bnav-center" aria-label="Quét QR"><span>⛶</span></a>
+        <a href="#tich-diem" class="vt-bnav-btn"><span>★</span><span>Tích điểm</span></a>
+        <a href="#bao-hanh" class="vt-bnav-btn"><span>🛡</span><span>Bảo hành</span></a>
+    </nav>
 
-            if (!maTem) {
-                subtitle.textContent = "Chưa có mã tem để tra cứu.";
-                msgEl.textContent = "Vui lòng mở đường dẫn dạng /s/VTDEMO0001.";
-                return;
-            }
+    <div id="vt-footer-mount"></div>
 
-            subtitle.textContent = "Mã tem: " + maTem;
-            fetch("/api/public/scan/" + encodeURIComponent(maTem))
-                .then((res) => res.json())
-                .then((data) => {
-                    msgEl.textContent = data.thongBao || data.trangThaiXacThuc;
-                    detailsEl.replaceChildren();
-                    const lines = [
-                        "Phân loại: " + (data.trangThaiXacThuc || ""),
-                        "Sản phẩm: " + (data.sanPham ? data.sanPham.tenSanPham : "Không có"),
-                        "Số lô: " + (data.lo ? data.lo.soLo : "Không có"),
-                        "Lượt quét thứ: " + (data.luotQuetThuMay ?? 0),
-                        "Số thiết bị ước tính: " + (data.soThietBiUocTinh ?? 0)
-                    ];
-                    for (const line of lines) {
-                        const p = document.createElement("p");
-                        p.textContent = line;
-                        detailsEl.appendChild(p);
-                    }
-                })
-                .catch((err) => {
-                    msgEl.textContent = "Lỗi kết nối máy chủ: " + err.message;
-                });
-        })();
-    </script>
+    <script src="/js/common.js"></script>
+    <script src="/js/scan.js"></script>
 </body>
 </html>

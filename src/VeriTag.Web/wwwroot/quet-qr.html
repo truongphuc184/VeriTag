@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quét mã QR &amp; Mã vạch Online — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css">
+</head>
+<body>
+    <div id="vt-header-mount"></div>
+
+    <main class="vt-section-sm">
+        <div class="vt-container" style="max-width:860px;">
+            <div class="vt-section-header">
+                <span class="vt-kicker">CÔNG CỤ MIỄN PHÍ</span>
+                <h1 class="vt-title">Quét mã QR &amp; mã vạch online</h1>
+                <p class="vt-lead">Quét trực tiếp trên trình duyệt bằng camera hoặc tải ảnh có mã QR / EAN-13 / EAN-8. Không cần cài app, xử lý an toàn ngay trên thiết bị.</p>
+            </div>
+
+            <section class="vt-card">
+                <div class="vt-camera-box">
+                    <div id="camera-placeholder">
+                        <div style="font-size:2.4rem; margin-bottom:8px;">📷</div>
+                        <div style="font-weight:700; font-size:1rem;">Bật camera hoặc tải ảnh có mã QR / mã vạch để quét</div>
+                        <div class="vt-small" style="opacity:0.8; margin-top:4px;">Hỗ trợ tem VeriTag (VT...), E-Voucher (VTV...), mã vạch EAN-13/EAN-8 và mọi mã QR thông thường.</div>
+                    </div>
+                    <div id="qr-reader" class="vt-hidden"></div>
+                </div>
+
+                <div id="camera-warning" class="vt-status-box warn vt-mt-2 vt-hidden"></div>
+
+                <div class="vt-cta-row vt-mt-2" style="justify-content:center;">
+                    <button id="btn-start-camera" type="button" class="vt-btn vt-btn-primary">Quét bằng camera</button>
+                    <button id="btn-stop-camera" type="button" class="vt-btn vt-btn-danger vt-hidden">Dừng camera</button>
+                    <label for="file-qr-input" class="vt-btn vt-btn-outline" style="margin:0;">Tải ảnh lên</label>
+                    <input id="file-qr-input" type="file" accept="image/*" class="vt-hidden">
+                </div>
+
+                <form id="manual-code-form" class="vt-quick-lookup vt-mt-3">
+                    <input id="manual-code-input" type="text" placeholder="Hoặc nhập mã thủ công (VT..., VTV..., mã vạch 8936012340028, hoặc link QR...)" aria-label="Nhập mã thủ công">
+                    <button type="submit" class="vt-btn vt-btn-navy">Kiểm tra</button>
+                </form>
+
+                <div id="scan-output-area" class="vt-mt-2"></div>
+            </section>
+
+            <!-- HƯỚNG DẪN 4 BƯỚC -->
+            <section class="vt-card vt-mt-3">
+                <h2 style="margin:0 0 12px; font-size:1.15rem; color:#0a2558;">Cách quét mã QR &amp; mã vạch online</h2>
+                <ol class="vt-muted" style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px;">
+                    <li>Bấm <strong>“Quét bằng camera”</strong> và cấp quyền truy cập camera cho trình duyệt (yêu cầu HTTPS hoặc localhost).</li>
+                    <li>Đưa mã QR hoặc mã vạch vào giữa khung hình, giữ máy ổn định khoảng 1–2 giây đến khi nhận kết quả.</li>
+                    <li>Hoặc bấm <strong>“Tải ảnh lên”</strong> để quét trực tiếp từ ảnh chụp màn hình / ảnh chụp bao bì sản phẩm.</li>
+                    <li>Tem VeriTag (<code>VT...</code>) tự chuyển sang trang xác thực; mã vạch 1D chỉ mang tính tham khảo; mã QR ngoài hệ thống được hiển thị an toàn để bạn tự kiểm tra.</li>
+                </ol>
+            </section>
+        </div>
+    </main>
+
+    <div id="vt-footer-mount"></div>
+
+    <script src="/vendor/html5-qrcode.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        (() => {
+            "use strict";
+            VeriTag.initShell("scan-tool");
+
+            const readerEl = document.getElementById("qr-reader");
+            const placeholderEl = document.getElementById("camera-placeholder");
+            const warnEl = document.getElementById("camera-warning");
+            const btnStart = document.getElementById("btn-start-camera");
+            const btnStop = document.getElementById("btn-stop-camera");
+            const fileInput = document.getElementById("file-qr-input");
+            const outputArea = document.getElementById("scan-output-area");
+
+            let html5Qr = null;
+            let cameraRunning = false;
+
+            function showCameraWarning(msg) {
+                warnEl.textContent = msg;
+                warnEl.classList.remove("vt-hidden");
+            }
+
+            function hideCameraWarning() {
+                warnEl.textContent = "";
+                warnEl.classList.add("vt-hidden");
+            }
+
+            async function stopCamera() {
+                if (html5Qr && cameraRunning) {
+                    try {
+                        await html5Qr.stop();
+                    } catch {}
+                }
+                cameraRunning = false;
+                readerEl.classList.add("vt-hidden");
+                placeholderEl.classList.remove("vt-hidden");
+                btnStart.classList.remove("vt-hidden");
+                btnStop.classList.add("vt-hidden");
+            }
+
+            function extractVeriTagCode(raw) {
+                const text = raw.trim();
+                const upper = text.toUpperCase();
+                if (/^VTV[A-Z0-9]{6,}$/.test(upper)) {
+                    return { type: "EVOUCHER", code: upper };
+                }
+                if (/^VT[A-Z0-9]{6,}$/.test(upper)) {
+                    return { type: "VERITAG", code: upper };
+                }
+                try {
+                    const u = new URL(text);
+                    const match = u.pathname.match(/\/s\/(VT[A-Za-z0-9]{6,})/i);
+                    if (match && !match[1].toUpperCase().startsWith("VTV")) {
+                        return { type: "VERITAG", code: match[1].toUpperCase() };
+                    }
+                    const qTag = u.searchParams.get("maTem");
+                    if (qTag && /^VT[A-Z0-9]{6,}$/i.test(qTag) && !qTag.toUpperCase().startsWith("VTV")) {
+                        return { type: "VERITAG", code: qTag.toUpperCase() };
+                    }
+                } catch {}
+                if (/^\d{8}$|^\d{13}$/.test(text)) {
+                    return { type: "BARCODE", code: text };
+                }
+                return { type: "EXTERNAL", code: text };
+            }
+
+            async function handleDecoded(rawText) {
+                await stopCamera();
+                const parsed = extractVeriTagCode(rawText);
+                VeriTag.clear(outputArea);
+
+                if (parsed.type === "VERITAG") {
+                    VeriTag.toast("Nhận diện tem VeriTag " + parsed.code + ". Đang chuyển tới trang xác thực...", "success");
+                    window.location.href = "/s/" + encodeURIComponent(parsed.code);
+                    return;
+                }
+
+                if (parsed.type === "EVOUCHER") {
+                    const card = VeriTag.el("div", { class: "vt-status-box ok" }, [
+                        VeriTag.el("strong", { text: "Mã E-Voucher VeriTag dùng 1 lần: " + parsed.code }),
+                        VeriTag.el("p", {
+                            class: "vt-small vt-mt-1",
+                            style: "margin-bottom:10px;",
+                            text: "Đây là mã E-Voucher đổi quà của hệ thống VeriTag. Vui lòng đưa mã này cho nhân viên Đại lý chính hãng quét xác nhận tại quầy khi thanh toán."
+                        }),
+                        VeriTag.el("div", { class: "vt-cta-row" }, [
+                            VeriTag.el("a", { href: "/customer.html", class: "vt-btn vt-btn-primary vt-btn-sm", text: "Mở Ví E-Voucher của tôi" }),
+                            VeriTag.el("button", {
+                                type: "button",
+                                class: "vt-btn vt-btn-outline vt-btn-sm",
+                                text: "Sao chép mã",
+                                onClick: () => copyText(parsed.code)
+                            })
+                        ])
+                    ]);
+                    outputArea.appendChild(card);
+                    return;
+                }
+
+                if (parsed.type === "BARCODE") {
+                    outputArea.appendChild(VeriTag.el("p", { class: "vt-muted", text: "Đang tra cứu mã vạch " + parsed.code + "..." }));
+                    const res = await VeriTag.apiFetch("/api/public/barcode/" + encodeURIComponent(parsed.code));
+                    VeriTag.clear(outputArea);
+                    if (!res.ok || !res.data) {
+                        outputArea.appendChild(VeriTag.el("div", { class: "vt-status-box danger", text: "Không tra cứu được mã vạch lúc này." }));
+                        return;
+                    }
+                    const d = res.data;
+                    outputArea.appendChild(VeriTag.el("div", { class: "vt-status-box warn" }, [
+                        VeriTag.el("strong", { text: "⚠ Lưu ý quan trọng (Chỉ tham khảo)" }),
+                        VeriTag.el("p", { class: "vt-small vt-mt-1", style: "margin-bottom:0;", text: d.canhBao })
+                    ]));
+
+                    const infoCard = VeriTag.el("div", { class: "vt-card-flat vt-mt-2" }, [
+                        VeriTag.el("div", { style: "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;" }, [
+                            VeriTag.el("strong", { style: "color:#0a2558; font-size:1.05rem;", text: d.timThay ? (d.tenSanPham || "Sản phẩm mã vạch " + d.ean) : ("Không tìm thấy sản phẩm cho mã vạch " + d.ean) }),
+                            VeriTag.el("span", { class: "vt-badge vt-badge-amber", text: "Nguồn: " + d.nguon })
+                        ]),
+                        VeriTag.el("div", { class: "vt-small vt-muted vt-mt-1", text: "Mã EAN: " + d.ean }),
+                        d.thuongHieu ? VeriTag.el("div", { class: "vt-small vt-muted", text: "Thương hiệu: " + d.thuongHieu }) : null,
+                        d.xuatXu ? VeriTag.el("div", { class: "vt-small vt-muted", text: "Xuất xứ: " + d.xuatXu }) : null,
+                        d.donViTinh ? VeriTag.el("div", { class: "vt-small vt-muted", text: "Quy cách / ĐVT: " + d.donViTinh }) : null,
+                        d.giaThamKhao !== null && d.giaThamKhao !== undefined
+                            ? VeriTag.el("div", { class: "vt-small vt-muted", text: "Giá tham khảo: " + VeriTag.formatMoney(d.giaThamKhao) })
+                            : null,
+                        d.moTa ? VeriTag.el("p", { class: "vt-small vt-mt-1", style: "margin-bottom:0;", text: d.moTa }) : null
+                    ]);
+                    outputArea.appendChild(infoCard);
+                    return;
+                }
+
+                // Mã QR ngoài hệ thống VeriTag
+                let safeHttpUrl = null;
+                try {
+                    const parsedUrl = new URL(parsed.code);
+                    if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") {
+                        safeHttpUrl = parsedUrl.href;
+                    }
+                } catch {}
+
+                outputArea.appendChild(VeriTag.el("div", { class: "vt-status-box warn" }, [
+                    VeriTag.el("strong", { text: "Mã QR ngoài hệ thống VeriTag — chỉ hiển thị nội dung, không dùng để xác thực hàng thật/giả." })
+                ]));
+
+                const actions = [
+                    VeriTag.el("button", {
+                        type: "button",
+                        class: "vt-btn vt-btn-outline vt-btn-sm",
+                        text: "Sao chép",
+                        onClick: () => copyText(parsed.code)
+                    })
+                ];
+                if (safeHttpUrl) {
+                    actions.push(VeriTag.el("a", {
+                        href: safeHttpUrl,
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        class: "vt-btn vt-btn-primary vt-btn-sm",
+                        text: "Mở liên kết"
+                    }));
+                }
+
+                outputArea.appendChild(VeriTag.el("div", { class: "vt-card-flat vt-mt-2" }, [
+                    VeriTag.el("div", { class: "vt-small vt-muted", text: "Nội dung giải mã:" }),
+                    VeriTag.el("pre", {
+                        style: "background:var(--vt-ice); padding:12px; border-radius:10px; white-space:pre-wrap; word-break:break-all; margin:8px 0 12px; font-family:inherit;",
+                        text: parsed.code
+                    }),
+                    VeriTag.el("div", { class: "vt-cta-row" }, actions)
+                ]));
+            }
+
+            async function copyText(str) {
+                try {
+                    await navigator.clipboard.writeText(str);
+                    VeriTag.toast("Đã sao chép nội dung vào khay nhớ tạm.", "success");
+                } catch {
+                    VeriTag.toast("Trình duyệt không hỗ trợ sao chép tự động.", "warning");
+                }
+            }
+
+            btnStart.addEventListener("click", async () => {
+                hideCameraWarning();
+                if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+                    showCameraWarning("Trình duyệt yêu cầu kết nối HTTPS (hoặc localhost) để bật camera. Bạn vẫn có thể dùng nút “Tải ảnh lên” hoặc nhập mã thủ công bên dưới.");
+                    return;
+                }
+                if (typeof window.Html5Qrcode !== "function") {
+                    showCameraWarning("Không tải được thư viện quét camera. Vui lòng thử tải ảnh lên hoặc nhập mã thủ công.");
+                    return;
+                }
+
+                placeholderEl.classList.add("vt-hidden");
+                readerEl.classList.remove("vt-hidden");
+                btnStart.classList.add("vt-hidden");
+                btnStop.classList.remove("vt-hidden");
+
+                try {
+                    if (!html5Qr) {
+                        const formats = window.Html5QrcodeSupportedFormats
+                            ? [
+                                Html5QrcodeSupportedFormats.QR_CODE,
+                                Html5QrcodeSupportedFormats.EAN_13,
+                                Html5QrcodeSupportedFormats.EAN_8
+                            ]
+                            : undefined;
+                        html5Qr = new Html5Qrcode("qr-reader", formats ? { formatsToSupport: formats, verbose: false } : false);
+                    }
+                    await html5Qr.start(
+                        { facingMode: "environment" },
+                        { fps: 10, qrbox: { width: 250, height: 250 } },
+                        (decodedText) => {
+                            handleDecoded(decodedText);
+                        },
+                        () => {}
+                    );
+                    cameraRunning = true;
+                } catch (err) {
+                    await stopCamera();
+                    const detail = (err && err.message) ? err.message : String(err);
+                    if (detail.toLowerCase().includes("permission") || detail.toLowerCase().includes("notallowed")) {
+                        showCameraWarning("Trình duyệt chưa được cấp quyền camera. Hãy cho phép quyền Camera trong thanh địa chỉ rồi thử lại, hoặc chọn “Tải ảnh lên”.");
+                    } else {
+                        showCameraWarning("Không thể mở camera (" + detail + "). Hãy kiểm tra thiết bị hoặc dùng nút “Tải ảnh lên”.");
+                    }
+                }
+            });
+
+            btnStop.addEventListener("click", stopCamera);
+
+            fileInput.addEventListener("change", async (ev) => {
+                hideCameraWarning();
+                const file = ev.target.files && ev.target.files[0];
+                if (!file) return;
+                if (typeof window.Html5Qrcode !== "function") {
+                    showCameraWarning("Thư viện giải mã ảnh chưa sẵn sàng.");
+                    return;
+                }
+                try {
+                    await stopCamera();
+                    const fileScanner = html5Qr || new Html5Qrcode("qr-reader");
+                    html5Qr = fileScanner;
+                    const decoded = await fileScanner.scanFile(file, false);
+                    await handleDecoded(decoded);
+                } catch {
+                    showCameraWarning("Không đọc được mã QR hoặc mã vạch từ ảnh này. Hãy chọn ảnh rõ nét và đủ ánh sáng hơn.");
+                } finally {
+                    fileInput.value = "";
+                }
+            });
+
+            document.getElementById("manual-code-form").addEventListener("submit", (ev) => {
+                ev.preventDefault();
+                const val = document.getElementById("manual-code-input").value.trim();
+                if (!val) {
+                    VeriTag.toast("Vui lòng nhập mã cần kiểm tra.", "warning");
+                    return;
+                }
+                handleDecoded(val);
+            });
+        })();
+    </script>
+</body>
+</html>
