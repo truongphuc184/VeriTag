@@ -52,7 +52,8 @@
         { id: "products-batches", label: "📦 Sản phẩm & Lô hàng", visible: isManufacturer },
         { id: "handovers", label: "🚚 Giao nhận đa cấp", visible: true },
         { id: "pos-voucher", label: "🏷 Bán POS & E-Voucher", visible: true },
-        { id: "orders-warranty", label: "🛡 Đơn & Bảo hành 3 bước", visible: true }
+        { id: "orders-warranty", label: "🛡 Đơn & Bảo hành 3 bước", visible: true },
+        { id: "invoices", label: "🧾 Gói dịch vụ & Hóa đơn", visible: true }
     ].filter((t) => t.visible);
 
     let activeTab = "overview";
@@ -746,12 +747,103 @@
         ]));
     }
 
+    async function renderInvoices() {
+        titleEl.textContent = "Gói dịch vụ & Hóa đơn điện tử GTGT";
+        VeriTag.clear(contentEl);
+        const res = await VeriTag.apiFetch("/api/billing/my-invoices");
+        const data = (res.ok && res.data) ? res.data : { items: [], tongDoanhThu: 0, soDaThanhToan: 0, soChoThanhToan: 0 };
+        const items = Array.isArray(data.items) ? data.items : [];
+
+        contentEl.appendChild(VeriTag.el("div", { class: "vt-kpi-grid" }, [
+            kpiCard("Hóa đơn đã xuất", data.soDaThanhToan || 0),
+            kpiCard("Đơn chờ thanh toán", data.soChoThanhToan || 0),
+            kpiCard("Tổng đã thanh toán", VeriTag.formatMoney(data.tongDoanhThu || 0))
+        ]));
+
+        const tbody = VeriTag.el("tbody");
+        if (items.length === 0) {
+            tbody.appendChild(VeriTag.el("tr", {}, [
+                VeriTag.el("td", { colspan: "6", class: "vt-muted", text: "Chưa có hóa đơn dịch vụ nào. Bấm 'Mua gói / Mua lẻ mã QR' để tạo đơn và xuất hóa đơn GTGT." })
+            ]));
+        } else {
+            for (const inv of items) {
+                const isPaid = inv.trangThaiThanhToan === "DA_THANH_TOAN";
+                const actions = [
+                    VeriTag.el("a", {
+                        href: "/hoa-don.html?ma=" + encodeURIComponent(inv.maHoaDon),
+                        target: "_blank",
+                        class: "vt-btn vt-btn-primary vt-btn-sm",
+                        text: isPaid ? "Xem & In HĐ GTGT" : "Xem bản nháp"
+                    })
+                ];
+                if (!isPaid && inv.trangThaiThanhToan === "CHO_THANH_TOAN") {
+                    actions.push(VeriTag.el("button", {
+                        type: "button",
+                        class: "vt-btn vt-btn-outline vt-btn-sm",
+                        text: "Xác nhận thanh toán",
+                        onClick: async () => {
+                            const r = await VeriTag.apiFetch("/api/billing/orders/" + encodeURIComponent(inv.maHoaDon) + "/confirm-payment", {
+                                method: "POST",
+                                body: {}
+                            });
+                            if (r.ok) {
+                                VeriTag.toast("Đã xuất hóa đơn GTGT cho " + inv.maHoaDon, "success");
+                                renderInvoices();
+                            }
+                        }
+                    }));
+                }
+
+                tbody.appendChild(VeriTag.el("tr", {}, [
+                    VeriTag.el("td", {}, [
+                        VeriTag.el("strong", { text: inv.maHoaDon }),
+                        VeriTag.el("div", { class: "vt-small vt-muted", text: "Số HĐ: " + inv.soHoaDon + " • " + inv.kyHieuHoaDon })
+                    ]),
+                    VeriTag.el("td", {}, [
+                        VeriTag.el("div", { text: inv.tenGoiHienThi }),
+                        VeriTag.el("div", { class: "vt-small vt-muted", text: Number(inv.soLuongMa).toLocaleString("vi-VN") + " mã QR" })
+                    ]),
+                    VeriTag.el("td", { text: VeriTag.formatMoney(inv.tongThanhToan) }),
+                    VeriTag.el("td", {}, [
+                        VeriTag.el("span", {
+                            class: "vt-badge " + (isPaid ? "vt-badge-green" : "vt-badge-amber"),
+                            text: isPaid ? "Đã xuất HĐ GTGT" : "Chờ thanh toán"
+                        })
+                    ]),
+                    VeriTag.el("td", { text: VeriTag.formatDateTime(inv.ngayXuatHoaDon || inv.ngayTao) }),
+                    VeriTag.el("td", {}, [VeriTag.el("div", { class: "vt-cta-row" }, actions)])
+                ]));
+            }
+        }
+
+        contentEl.appendChild(VeriTag.el("section", { class: "vt-card" }, [
+            VeriTag.el("div", { style: "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;" }, [
+                VeriTag.el("h2", { style: "margin:0; font-size:1.05rem;", text: "Danh sách Hóa đơn GTGT điện tử" }),
+                VeriTag.el("a", { href: "/mua-goi.html", class: "vt-btn vt-btn-primary vt-btn-sm", text: "+ Mua gói / Mua lẻ mã QR" })
+            ]),
+            VeriTag.el("div", { class: "vt-table-wrap" }, [
+                VeriTag.el("table", { class: "vt-data-table" }, [
+                    VeriTag.el("thead", {}, [VeriTag.el("tr", {}, [
+                        VeriTag.el("th", { text: "Mã / Số HĐ" }),
+                        VeriTag.el("th", { text: "Gói dịch vụ" }),
+                        VeriTag.el("th", { text: "Tổng tiền (gồm VAT)" }),
+                        VeriTag.el("th", { text: "Trạng thái" }),
+                        VeriTag.el("th", { text: "Ngày lập" }),
+                        VeriTag.el("th", { text: "Thao tác" })
+                    ])]),
+                    tbody
+                ])
+            ])
+        ]));
+    }
+
     function loadTab() {
         if (activeTab === "overview") renderOverview();
         else if (activeTab === "products-batches") renderProductsBatches();
         else if (activeTab === "handovers") renderHandovers();
         else if (activeTab === "pos-voucher") renderPosAndVoucher();
         else if (activeTab === "orders-warranty") renderOrdersWarranty();
+        else if (activeTab === "invoices") renderInvoices();
     }
 
     renderSidebar();

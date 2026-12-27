@@ -64,6 +64,7 @@ public sealed class DemoDataSeeder
         var alreadySeeded = await _db.LoSanPhams.AnyAsync(x => x.SoLo == "SL2610-01", cancellationToken);
         if (alreadySeeded)
         {
+            await EnsureSampleInvoicesAsync(cancellationToken);
             _logger.LogInformation("DemoDataSeeder: bộ dữ liệu chuẩn 100 tem (SL2610-01..MQ2611-02) đã tồn tại, bỏ qua chèn trùng.");
             await WriteDemoGuideFromDbAsync(cancellationToken);
             return;
@@ -926,9 +927,98 @@ public sealed class DemoDataSeeder
         );
 
         await _db.SaveChangesAsync(cancellationToken);
+        await EnsureSampleInvoicesAsync(cancellationToken);
         _logger.LogInformation("DemoDataSeeder: đã khởi tạo thành công bộ CSDL chuẩn 100 tem (4 sản phẩm, 4 lô, 20 tem câu chuyện).");
 
         await WriteDemoGuideFromDbAsync(cancellationToken);
+    }
+
+    private async Task EnsureSampleInvoicesAsync(CancellationToken cancellationToken)
+    {
+        if (await _db.HoaDonDichVus.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var sonLam = await _db.DoiTacs.Include(d => d.TaiKhoan)
+            .FirstOrDefaultAsync(d => d.TaiKhoan != null && d.TaiKhoan.Email == "sonlam@veritag.local", cancellationToken);
+        var minhQuang = await _db.DoiTacs.Include(d => d.TaiKhoan)
+            .FirstOrDefaultAsync(d => d.TaiKhoan != null && d.TaiKhoan.Email == "minhquang@veritag.local", cancellationToken);
+
+        var now = DateTime.UtcNow;
+        var list = new List<HoaDonDichVu>();
+
+        if (sonLam is not null)
+        {
+            list.Add(new HoaDonDichVu
+            {
+                MaHoaDon = "HD-VT-2026-0001",
+                KyHieuHoaDon = "1C26TVT",
+                SoHoaDon = "0000001",
+                TaiKhoanId = sonLam.TaiKhoanId,
+                DoiTacId = sonLam.Id,
+                GoiDichVu = "GROWTH_QR",
+                TenGoiHienThi = "Gói GROWTH QR — 300.000 mã QR chống giả + Bảo hành 3 bước & E-Voucher",
+                SoLuongMa = 300_000,
+                KemInTem = false,
+                DonGiaMa = 40m,
+                TamTinh = 12_000_000m,
+                ThueSuatVat = 10,
+                TienThueVat = 1_200_000m,
+                TongThanhToan = 13_200_000m,
+                TenDonViMua = sonLam.TenDonVi,
+                MaSoThueMua = sonLam.MaSoThue,
+                DiaChiMua = sonLam.DiaChi,
+                EmailNhanHoaDon = sonLam.TaiKhoan!.Email,
+                SdtLienHe = sonLam.SoDienThoaiLienHe,
+                PhuongThucThanhToan = "CHUYEN_KHOAN",
+                TrangThaiThanhToan = "DA_THANH_TOAN",
+                DaXuatHoaDon = true,
+                NgayThanhToan = now.AddDays(-20),
+                NgayXuatHoaDon = now.AddDays(-20),
+                GhiChu = "Thanh toán chuyển khoản kích hoạt gói GROWTH QR năm 2026.",
+                NgayTao = now.AddDays(-20)
+            });
+        }
+
+        if (minhQuang is not null)
+        {
+            list.Add(new HoaDonDichVu
+            {
+                MaHoaDon = "HD-VT-2026-0002",
+                KyHieuHoaDon = "1C26TVT",
+                SoHoaDon = "0000002",
+                TaiKhoanId = minhQuang.TaiKhoanId,
+                DoiTacId = minhQuang.Id,
+                GoiDichVu = "DISTRIBUTION_QR",
+                TenGoiHienThi = "Gói DISTRIBUTION QR — 1.000.000 mã QR + Quản trị phân phối đa cấp",
+                SoLuongMa = 1_000_000,
+                KemInTem = false,
+                DonGiaMa = 30m,
+                TamTinh = 30_000_000m,
+                ThueSuatVat = 10,
+                TienThueVat = 3_000_000m,
+                TongThanhToan = 33_000_000m,
+                TenDonViMua = minhQuang.TenDonVi,
+                MaSoThueMua = minhQuang.MaSoThue,
+                DiaChiMua = minhQuang.DiaChi,
+                EmailNhanHoaDon = minhQuang.TaiKhoan!.Email,
+                SdtLienHe = minhQuang.SoDienThoaiLienHe,
+                PhuongThucThanhToan = "CHUYEN_KHOAN",
+                TrangThaiThanhToan = "DA_THANH_TOAN",
+                DaXuatHoaDon = true,
+                NgayThanhToan = now.AddDays(-14),
+                NgayXuatHoaDon = now.AddDays(-14),
+                GhiChu = "Hợp đồng gói DISTRIBUTION QR kèm bảo hành điện tử gia dụng.",
+                NgayTao = now.AddDays(-14)
+            });
+        }
+
+        if (list.Count > 0)
+        {
+            _db.HoaDonDichVus.AddRange(list);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private async Task WriteDemoGuideFromDbAsync(CancellationToken cancellationToken)

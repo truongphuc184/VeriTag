@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hóa đơn điện tử GTGT — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css?v=billing">
+    <style>
+        .inv-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .inv-sheet {
+            background: #fff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 36px 40px;
+            box-shadow: var(--vt-shadow-lg);
+            color: #0f172a;
+            position: relative;
+        }
+        .inv-top {
+            display: grid;
+            grid-template-columns: 120px 1fr 210px;
+            gap: 16px;
+            align-items: start;
+            border-bottom: 2px solid #0a2558;
+            padding-bottom: 18px;
+        }
+        .inv-title-main {
+            margin: 0;
+            font-size: 1.42rem;
+            font-weight: 900;
+            color: #0a2558;
+            letter-spacing: 0.02em;
+            text-align: center;
+        }
+        .inv-title-sub {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #475569;
+            font-style: italic;
+            margin-top: 3px;
+        }
+        .inv-meta-box {
+            font-size: 0.84rem;
+            line-height: 1.6;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 8px 12px;
+            background: #f8fafc;
+        }
+        .inv-party {
+            padding: 14px 0;
+            border-bottom: 1px dashed #cbd5e1;
+            font-size: 0.9rem;
+            line-height: 1.65;
+        }
+        .inv-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+            font-size: 0.89rem;
+        }
+        .inv-table th,
+        .inv-table td {
+            border: 1px solid #94a3b8;
+            padding: 9px 10px;
+        }
+        .inv-table th {
+            background: #eaf2ff;
+            color: #0a2558;
+            font-weight: 800;
+            text-align: center;
+        }
+        .inv-num { text-align: right; white-space: nowrap; }
+        .inv-center { text-align: center; }
+        .inv-totals {
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+            font-size: 0.93rem;
+        }
+        .inv-total-row {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .inv-words {
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+        .inv-sign-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 28px;
+            text-align: center;
+        }
+        .inv-sig-valid {
+            margin: 12px auto 0;
+            max-width: 310px;
+            border: 1.5px solid #16a34a;
+            background: #f0fdf4;
+            color: #14532d;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.8rem;
+            text-align: left;
+            line-height: 1.5;
+        }
+        .inv-sig-draft {
+            margin: 12px auto 0;
+            max-width: 310px;
+            border: 1.5px dashed #d97706;
+            background: #fffbeb;
+            color: #92400e;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.8rem;
+        }
+        @media (max-width: 780px) {
+            .inv-sheet { padding: 20px 16px; }
+            .inv-top { grid-template-columns: 1fr; text-align: center; }
+            .inv-sign-grid { grid-template-columns: 1fr; }
+        }
+        @media print {
+            body { background: #fff !important; }
+            #vt-header-mount, #vt-footer-mount, .no-print { display: none !important; }
+            .vt-section-sm { padding: 0 !important; }
+            .vt-container { max-width: 100% !important; padding: 0 !important; }
+            .inv-sheet {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 8mm 10mm !important;
+            }
+            @page { size: A4 portrait; margin: 8mm; }
+        }
+    </style>
+</head>
+<body style="background:var(--vt-ice);">
+    <div id="vt-header-mount"></div>
+
+    <main class="vt-section-sm">
+        <div class="vt-container" style="max-width:920px;">
+            <div class="inv-toolbar no-print">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <a href="/mua-goi.html" class="vt-btn vt-btn-outline vt-btn-sm">← Mua gói khác</a>
+                    <a href="/bang-gia.html" class="vt-btn vt-btn-ghost vt-btn-sm">Bảng giá</a>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <button id="btn-print-invoice" type="button" class="vt-btn vt-btn-primary">In / Lưu PDF Hóa đơn (A4)</button>
+                </div>
+            </div>
+
+            <div id="inv-error" class="vt-status-box danger vt-hidden"></div>
+
+            <article id="inv-sheet" class="inv-sheet vt-hidden">
+                <div class="inv-top">
+                    <div style="text-align:center;">
+                        <canvas id="inv-qr-canvas" width="120" height="120" style="width:96px; height:96px; margin:0 auto; border:1px solid #cbd5e1; border-radius:8px; padding:4px;"></canvas>
+                        <div style="font-size:0.68rem; color:#64748b; margin-top:4px;">Quét tra cứu HĐ</div>
+                    </div>
+
+                    <div>
+                        <h1 class="inv-title-main">HÓA ĐƠN GIÁ TRỊ GIA TĂNG</h1>
+                        <div class="inv-title-sub">(Bản thể hiện của hóa đơn điện tử)</div>
+                        <div id="inv-date-line" style="text-align:center; font-size:0.86rem; color:#334155; margin-top:8px;"></div>
+                        <div style="text-align:center; margin-top:6px;">
+                            <span id="inv-status-badge" class="vt-badge"></span>
+                        </div>
+                    </div>
+
+                    <div class="inv-meta-box">
+                        <div>Mẫu số: <strong>1</strong></div>
+                        <div>Ký hiệu: <strong id="inv-symbol"></strong></div>
+                        <div>Số hóa đơn: <strong id="inv-number" style="color:#dc2626; font-size:0.96rem;"></strong></div>
+                        <div>Mã tra cứu: <strong id="inv-code" style="font-family:Consolas,monospace;"></strong></div>
+                    </div>
+                </div>
+
+                <!-- ĐƠN VỊ BÁN HÀNG -->
+                <div class="inv-party">
+                    <div>Đơn vị bán hàng: <strong id="seller-name" style="color:#0a2558;"></strong></div>
+                    <div>Mã số thuế: <strong id="seller-mst"></strong> &nbsp;•&nbsp; Điện thoại: <span id="seller-phone"></span> &nbsp;•&nbsp; Website: <span id="seller-web"></span></div>
+                    <div>Địa chỉ: <span id="seller-addr"></span></div>
+                    <div>Số tài khoản: <span id="seller-bank"></span></div>
+                </div>
+
+                <!-- ĐƠN VỊ MUA HÀNG -->
+                <div class="inv-party">
+                    <div>Tên đơn vị mua hàng: <strong id="buyer-name" style="color:#0a2558;"></strong></div>
+                    <div>Mã số thuế: <strong id="buyer-mst"></strong> &nbsp;•&nbsp; Hình thức thanh toán: <strong id="buyer-pay"></strong></div>
+                    <div>Địa chỉ: <span id="buyer-addr"></span></div>
+                    <div>Email nhận hóa đơn: <span id="buyer-email"></span> &nbsp;•&nbsp; SĐT liên hệ: <span id="buyer-phone"></span></div>
+                </div>
+
+                <!-- BẢNG HÀNG HÓA DỊCH VỤ -->
+                <div style="overflow-x:auto;">
+                    <table class="inv-table">
+                        <thead>
+                            <tr>
+                                <th style="width:46px;">STT</th>
+                                <th>Tên hàng hóa, dịch vụ</th>
+                                <th style="width:86px;">ĐVT</th>
+                                <th style="width:110px;">Số lượng</th>
+                                <th style="width:120px;">Đơn giá (VNĐ)</th>
+                                <th style="width:140px;">Thành tiền (VNĐ)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inv-items-body"></tbody>
+                    </table>
+                </div>
+
+                <!-- TỔNG CỘNG & VAT -->
+                <div class="inv-totals">
+                    <div class="inv-total-row">
+                        <span>Cộng tiền hàng (chưa bao gồm thuế GTGT):</span>
+                        <strong id="inv-subtotal"></strong>
+                    </div>
+                    <div class="inv-total-row">
+                        <span id="inv-vat-label">Tiền thuế GTGT (10%):</span>
+                        <strong id="inv-vat"></strong>
+                    </div>
+                    <div class="inv-total-row" style="font-size:1.08rem; color:#0a2558; border-top:1.5px solid #0a2558; padding-top:6px; margin-top:4px;">
+                        <strong>Tổng cộng tiền thanh toán:</strong>
+                        <strong id="inv-total" style="color:#0b5ed7;"></strong>
+                    </div>
+                </div>
+
+                <div class="inv-words">
+                    Số tiền viết bằng chữ: <strong id="inv-words-text" style="font-style:italic; color:#0a2558;"></strong>
+                </div>
+
+                <div id="inv-note-line" class="vt-small vt-muted vt-mt-1"></div>
+
+                <!-- CHỮ KÝ SỐ -->
+                <div class="inv-sign-grid">
+                    <div>
+                        <strong style="font-size:0.9rem;">Người mua hàng</strong>
+                        <div class="vt-small vt-muted">(Chữ ký số nếu có)</div>
+                    </div>
+                    <div>
+                        <strong style="font-size:0.9rem;">Người bán hàng</strong>
+                        <div class="vt-small vt-muted">(Ký số điện tử)</div>
+                        <div id="inv-sig-box"></div>
+                    </div>
+                </div>
+
+                <div style="margin-top:26px; border-top:1px solid #e2e8f0; padding-top:10px; font-size:0.75rem; color:#64748b; text-align:center;">
+                    (Cần kiểm tra, đối chiếu khi lập, giao, nhận hóa đơn — Tra cứu bản gốc điện tử trực tuyến tại hệ thống VeriTag)
+                </div>
+            </article>
+        </div>
+    </main>
+
+    <div id="vt-footer-mount"></div>
+
+    <script src="/vendor/qrcode.min.js"></script>
+    <script src="/js/common.js?v=billing"></script>
+    <script>
+        (() => {
+            "use strict";
+            VeriTag.initShell("pricing");
+
+            function docBaSo(n, fullPrefix) {
+                const dv = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
+                const tram = Math.floor(n / 100);
+                const chuc = Math.floor((n % 100) / 10);
+                const donvi = n % 10;
+                let s = "";
+                if (tram > 0 || fullPrefix) {
+                    s += dv[tram] + " trăm";
+                    if (chuc === 0 && donvi > 0) s += " linh";
+                }
+                if (chuc > 1) {
+                    s += (s ? " " : "") + dv[chuc] + " mươi";
+                    if (donvi === 1) s += " mốt";
+                    else if (donvi === 4) s += " tư";
+                    else if (donvi === 5) s += " lăm";
+                    else if (donvi > 0) s += " " + dv[donvi];
+                } else if (chuc === 1) {
+                    s += (s ? " " : "") + "mười";
+                    if (donvi === 5) s += " lăm";
+                    else if (donvi > 0) s += " " + dv[donvi];
+                } else if (donvi > 0) {
+                    s += (s ? " " : "") + dv[donvi];
+                }
+                return s.trim();
+            }
+
+            function docSoTienViet(amount) {
+                const n = Math.round(Number(amount) || 0);
+                if (n <= 0) return "Không đồng";
+                const units = ["", " nghìn", " triệu", " tỷ"];
+                const groups = [];
+                let tmp = n;
+                while (tmp > 0) {
+                    groups.push(tmp % 1000);
+                    tmp = Math.floor(tmp / 1000);
+                }
+                const parts = [];
+                for (let i = groups.length - 1; i >= 0; i--) {
+                    if (groups[i] === 0) continue;
+                    const fullPrefix = i < groups.length - 1;
+                    parts.push(docBaSo(groups[i], fullPrefix) + (units[i] || ""));
+                }
+                const joined = parts.join(" ").trim();
+                return joined.charAt(0).toUpperCase() + joined.slice(1) + " đồng chẵn.";
+            }
+
+            function labelPayMethod(code) {
+                if (code === "CHUYEN_KHOAN") return "Chuyển khoản ngân hàng (CK)";
+                if (code === "THE_NOI_DIA") return "Thẻ nội địa / ATM";
+                if (code === "VI_DIEN_TU") return "Ví điện tử";
+                return code || "Chuyển khoản";
+            }
+
+            document.getElementById("btn-print-invoice").addEventListener("click", () => window.print());
+
+            async function init() {
+                const params = new URLSearchParams(window.location.search);
+                const code = (params.get("ma") || "HD-VT-2026-0001").trim().toUpperCase();
+                const res = await VeriTag.apiFetch("/api/billing/invoices/" + encodeURIComponent(code));
+                if (!res.ok || !res.data) {
+                    const err = document.getElementById("inv-error");
+                    err.textContent = (res.data && res.data.message) || ("Không tìm thấy hóa đơn mã " + code);
+                    err.classList.remove("vt-hidden");
+                    return;
+                }
+
+                const seller = res.data.donViBan;
+                const inv = res.data.invoice;
+
+                document.title = "Hóa đơn GTGT " + inv.maHoaDon + " — VeriTag";
+
+                document.getElementById("inv-symbol").textContent = inv.kyHieuHoaDon;
+                document.getElementById("inv-number").textContent = inv.soHoaDon;
+                document.getElementById("inv-code").textContent = inv.maHoaDon;
+
+                const dt = new Date(inv.ngayXuatHoaDon || inv.ngayTao);
+                document.getElementById("inv-date-line").textContent =
+                    "Ngày " + String(dt.getDate()).padStart(2, "0") +
+                    " tháng " + String(dt.getMonth() + 1).padStart(2, "0") +
+                    " năm " + dt.getFullYear();
+
+                const badge = document.getElementById("inv-status-badge");
+                if (inv.trangThaiThanhToan === "DA_THANH_TOAN") {
+                    badge.className = "vt-badge vt-badge-green";
+                    badge.textContent = "✓ Đã thanh toán & Phát hành hợp lệ";
+                } else if (inv.trangThaiThanhToan === "CHO_THANH_TOAN") {
+                    badge.className = "vt-badge vt-badge-amber";
+                    badge.textContent = "Bản nháp — Chờ xác nhận thanh toán";
+                } else {
+                    badge.className = "vt-badge vt-badge-red";
+                    badge.textContent = "Đã hủy";
+                }
+
+                document.getElementById("seller-name").textContent = seller.tenDonVi;
+                document.getElementById("seller-mst").textContent = seller.maSoThue;
+                document.getElementById("seller-phone").textContent = seller.dienThoai;
+                document.getElementById("seller-web").textContent = seller.website;
+                document.getElementById("seller-addr").textContent = seller.diaChi;
+                document.getElementById("seller-bank").textContent = seller.soTaiKhoan;
+
+                document.getElementById("buyer-name").textContent = inv.tenDonViMua;
+                document.getElementById("buyer-mst").textContent = inv.maSoThueMua || "Khách lẻ không lấy MST";
+                document.getElementById("buyer-pay").textContent = labelPayMethod(inv.phuongThucThanhToan);
+                document.getElementById("buyer-addr").textContent = inv.diaChiMua;
+                document.getElementById("buyer-email").textContent = inv.emailNhanHoaDon;
+                document.getElementById("buyer-phone").textContent = inv.sdtLienHe || "—";
+
+                const tbody = document.getElementById("inv-items-body");
+                VeriTag.clear(tbody);
+                tbody.appendChild(VeriTag.el("tr", {}, [
+                    VeriTag.el("td", { class: "inv-center", text: "1" }),
+                    VeriTag.el("td", { text: inv.tenGoiHienThi }),
+                    VeriTag.el("td", { class: "inv-center", text: "Mã QR" }),
+                    VeriTag.el("td", { class: "inv-num", text: Number(inv.soLuongMa).toLocaleString("vi-VN") }),
+                    VeriTag.el("td", { class: "inv-num", text: Number(inv.donGiaMa).toLocaleString("vi-VN") }),
+                    VeriTag.el("td", { class: "inv-num", text: Number(inv.tamTinh).toLocaleString("vi-VN") })
+                ]));
+
+                document.getElementById("inv-subtotal").textContent = Number(inv.tamTinh).toLocaleString("vi-VN") + " VNĐ";
+                document.getElementById("inv-vat-label").textContent = "Tiền thuế GTGT (" + inv.thueSuatVat + "%):";
+                document.getElementById("inv-vat").textContent = Number(inv.tienThueVat).toLocaleString("vi-VN") + " VNĐ";
+                document.getElementById("inv-total").textContent = Number(inv.tongThanhToan).toLocaleString("vi-VN") + " VNĐ";
+                document.getElementById("inv-words-text").textContent = docSoTienViet(inv.tongThanhToan);
+                document.getElementById("inv-note-line").textContent = inv.ghiChu ? ("Ghi chú: " + inv.ghiChu) : "";
+
+                const sigBox = document.getElementById("inv-sig-box");
+                VeriTag.clear(sigBox);
+                if (inv.daXuatHoaDon) {
+                    sigBox.appendChild(VeriTag.el("div", { class: "inv-sig-valid" }, [
+                        VeriTag.el("strong", { text: "✓ Signature Valid — Chữ ký điện tử hợp lệ" }),
+                        VeriTag.el("div", { text: "Ký bởi: " + seller.tenDonVi }),
+                        VeriTag.el("div", { text: "Ngày ký: " + VeriTag.formatDateTime(inv.ngayXuatHoaDon || inv.ngayTao) })
+                    ]));
+                } else {
+                    sigBox.appendChild(VeriTag.el("div", { class: "inv-sig-draft", text: "Hóa đơn bản nháp — Chưa ký số phát hành (chờ thanh toán)." }));
+                }
+
+                try {
+                    const lookupUrl = window.location.origin + "/hoa-don.html?ma=" + encodeURIComponent(inv.maHoaDon);
+                    VeriTag.renderQrToCanvas(document.getElementById("inv-qr-canvas"), lookupUrl, 160, "#0A2558", "#FFFFFF");
+                } catch {}
+
+                document.getElementById("inv-sheet").classList.remove("vt-hidden");
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>

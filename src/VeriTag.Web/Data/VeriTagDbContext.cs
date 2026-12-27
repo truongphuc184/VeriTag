@@ -31,6 +31,7 @@ public class VeriTagDbContext : DbContext
     public DbSet<CanhBaoGianLan> CanhBaoGianLans => Set<CanhBaoGianLan>();
     public DbSet<LenhKhoaMoMa> LenhKhoaMoMas => Set<LenhKhoaMoMa>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<HoaDonDichVu> HoaDonDichVus => Set<HoaDonDichVu>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -460,6 +461,42 @@ public class VeriTagDbContext : DbContext
             e.Property(x => x.ChiTiet).HasColumnName("chi_tiet").HasMaxLength(2000);
             e.Property(x => x.ThoiGian).HasColumnName("thoi_gian");
             e.HasOne(x => x.TaiKhoan).WithMany().HasForeignKey(x => x.TaiKhoanId);
+        });
+
+        modelBuilder.Entity<HoaDonDichVu>(e =>
+        {
+            e.ToTable("HOA_DON_DICH_VU");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id");
+            e.Property(x => x.MaHoaDon).HasColumnName("ma_hoa_don").HasMaxLength(30).IsRequired();
+            e.Property(x => x.KyHieuHoaDon).HasColumnName("ky_hieu_hoa_don").HasMaxLength(20).IsRequired();
+            e.Property(x => x.SoHoaDon).HasColumnName("so_hoa_don").HasMaxLength(20).IsRequired();
+            e.Property(x => x.TaiKhoanId).HasColumnName("tai_khoan_id");
+            e.Property(x => x.DoiTacId).HasColumnName("doi_tac_id");
+            e.Property(x => x.GoiDichVu).HasColumnName("goi_dich_vu").HasMaxLength(30).IsRequired();
+            e.Property(x => x.TenGoiHienThi).HasColumnName("ten_goi_hien_thi").HasMaxLength(150).IsRequired();
+            e.Property(x => x.SoLuongMa).HasColumnName("so_luong_ma");
+            e.Property(x => x.KemInTem).HasColumnName("kem_in_tem");
+            e.Property(x => x.DonGiaMa).HasColumnName("don_gia_ma").HasPrecision(18, 2);
+            e.Property(x => x.TamTinh).HasColumnName("tam_tinh").HasPrecision(18, 2);
+            e.Property(x => x.ThueSuatVat).HasColumnName("thue_suat_vat");
+            e.Property(x => x.TienThueVat).HasColumnName("tien_thue_vat").HasPrecision(18, 2);
+            e.Property(x => x.TongThanhToan).HasColumnName("tong_thanh_toan").HasPrecision(18, 2);
+            e.Property(x => x.TenDonViMua).HasColumnName("ten_don_vi_mua").HasMaxLength(200).IsRequired();
+            e.Property(x => x.MaSoThueMua).HasColumnName("ma_so_thue_mua").HasMaxLength(30);
+            e.Property(x => x.DiaChiMua).HasColumnName("dia_chi_mua").HasMaxLength(300).IsRequired();
+            e.Property(x => x.EmailNhanHoaDon).HasColumnName("email_nhan_hoa_don").HasMaxLength(150).IsRequired();
+            e.Property(x => x.SdtLienHe).HasColumnName("sdt_lien_he").HasMaxLength(20);
+            e.Property(x => x.PhuongThucThanhToan).HasColumnName("phuong_thuc_thanh_toan").HasMaxLength(30).IsRequired();
+            e.Property(x => x.TrangThaiThanhToan).HasColumnName("trang_thai_thanh_toan").HasMaxLength(30).IsRequired();
+            e.Property(x => x.DaXuatHoaDon).HasColumnName("da_xuat_hoa_don");
+            e.Property(x => x.NgayThanhToan).HasColumnName("ngay_thanh_toan");
+            e.Property(x => x.NgayXuatHoaDon).HasColumnName("ngay_xuat_hoa_don");
+            e.Property(x => x.GhiChu).HasColumnName("ghi_chu").HasMaxLength(500);
+            e.Property(x => x.NgayTao).HasColumnName("ngay_tao");
+            e.HasIndex(x => x.MaHoaDon).IsUnique();
+            e.HasOne(x => x.TaiKhoan).WithMany().HasForeignKey(x => x.TaiKhoanId);
+            e.HasOne(x => x.DoiTac).WithMany().HasForeignKey(x => x.DoiTacId);
         });
     }
 }

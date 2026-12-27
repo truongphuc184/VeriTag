@@ -605,6 +605,53 @@ END;
 GO
 
 -- =============================================================================
+-- 6B. MUA GOI DICH VU & HOA DON DIEN TU GTGT (VAT INVOICE)
+-- =============================================================================
+
+IF OBJECT_ID(N'dbo.HOA_DON_DICH_VU', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.HOA_DON_DICH_VU (
+        id                      INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_HOA_DON_DICH_VU PRIMARY KEY,
+        ma_hoa_don              NVARCHAR(30) NOT NULL CONSTRAINT UQ_HDDV_MA UNIQUE,
+        ky_hieu_hoa_don         NVARCHAR(20) NOT NULL CONSTRAINT DF_HDDV_KY_HIEU DEFAULT (N'1C26TVT'),
+        so_hoa_don              NVARCHAR(20) NOT NULL,
+        tai_khoan_id            INT NULL,
+        doi_tac_id              INT NULL,
+        goi_dich_vu             NVARCHAR(30) NOT NULL
+                                CONSTRAINT CK_HDDV_GOI CHECK (goi_dich_vu IN ('MUA_LE', 'MINI_QR', 'BRAND_QR', 'GROWTH_QR', 'DISTRIBUTION_QR')),
+        ten_goi_hien_thi        NVARCHAR(150) NOT NULL,
+        so_luong_ma             INT NOT NULL CONSTRAINT CK_HDDV_SL CHECK (so_luong_ma > 0),
+        kem_in_tem              BIT NOT NULL CONSTRAINT DF_HDDV_IN_TEM DEFAULT (0),
+        don_gia_ma              DECIMAL(18,2) NOT NULL CONSTRAINT CK_HDDV_DON_GIA CHECK (don_gia_ma >= 0),
+        tam_tinh                DECIMAL(18,2) NOT NULL CONSTRAINT CK_HDDV_TAM_TINH CHECK (tam_tinh >= 0),
+        thue_suat_vat           INT NOT NULL CONSTRAINT DF_HDDV_VAT_RATE DEFAULT (10),
+        tien_thue_vat           DECIMAL(18,2) NOT NULL CONSTRAINT CK_HDDV_VAT CHECK (tien_thue_vat >= 0),
+        tong_thanh_toan         DECIMAL(18,2) NOT NULL CONSTRAINT CK_HDDV_TONG CHECK (tong_thanh_toan >= 0),
+        ten_don_vi_mua          NVARCHAR(200) NOT NULL,
+        ma_so_thue_mua          NVARCHAR(30) NULL,
+        dia_chi_mua             NVARCHAR(300) NOT NULL,
+        email_nhan_hoa_don      NVARCHAR(150) NOT NULL,
+        sdt_lien_he             NVARCHAR(20) NULL,
+        phuong_thuc_thanh_toan  NVARCHAR(30) NOT NULL CONSTRAINT DF_HDDV_PTTT DEFAULT ('CHUYEN_KHOAN')
+                                CONSTRAINT CK_HDDV_PTTT CHECK (phuong_thuc_thanh_toan IN ('CHUYEN_KHOAN', 'THE_NOI_DIA', 'VI_DIEN_TU')),
+        trang_thai_thanh_toan   NVARCHAR(30) NOT NULL CONSTRAINT DF_HDDV_TT DEFAULT ('CHO_THANH_TOAN')
+                                CONSTRAINT CK_HDDV_TT CHECK (trang_thai_thanh_toan IN ('CHO_THANH_TOAN', 'DA_THANH_TOAN', 'DA_HUY')),
+        da_xuat_hoa_don         BIT NOT NULL CONSTRAINT DF_HDDV_DA_XUAT DEFAULT (0),
+        ngay_thanh_toan         DATETIME2 NULL,
+        ngay_xuat_hoa_don       DATETIME2 NULL,
+        ghi_chu                 NVARCHAR(500) NULL,
+        ngay_tao                DATETIME2 NOT NULL CONSTRAINT DF_HDDV_NGAY_TAO DEFAULT (SYSUTCDATETIME()),
+        CONSTRAINT FK_HDDV_TAI_KHOAN FOREIGN KEY (tai_khoan_id) REFERENCES dbo.TAI_KHOAN(id),
+        CONSTRAINT FK_HDDV_DOI_TAC FOREIGN KEY (doi_tac_id) REFERENCES dbo.DOI_TAC(id)
+    );
+
+    CREATE INDEX IX_HDDV_TAI_KHOAN ON dbo.HOA_DON_DICH_VU (tai_khoan_id, ngay_tao DESC);
+    CREATE INDEX IX_HDDV_DOI_TAC ON dbo.HOA_DON_DICH_VU (doi_tac_id, ngay_tao DESC);
+    CREATE INDEX IX_HDDV_TRANG_THAI ON dbo.HOA_DON_DICH_VU (trang_thai_thanh_toan, ngay_tao DESC);
+END;
+GO
+
+-- =============================================================================
 -- 7. APPEND-ONLY TRIGGERS (CHAN MOI UPDATE VA DELETE - THROW 50001)
 -- =============================================================================
 

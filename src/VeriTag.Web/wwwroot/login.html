@@ -17,6 +17,8 @@
                 <p class="vt-lead">Hỗ trợ Khách hàng, Đối tác chuỗi cung ứng (Doanh nghiệp SX · NPP · Đại lý) và Quản trị viên.</p>
             </div>
 
+            <div id="already-logged-banner" class="vt-status-box ok vt-hidden" style="margin-bottom:18px;"></div>
+
             <section class="vt-card">
                 <div id="auth-tabs" class="vt-tabs">
                     <button type="button" class="vt-tab active" data-tab="login">Đăng nhập</button>
@@ -168,11 +170,35 @@
 
     <div id="vt-footer-mount"></div>
 
-    <script src="/js/common.js"></script>
+    <script src="/js/common.js?v=billing"></script>
     <script>
         (() => {
             "use strict";
             VeriTag.initShell("login");
+
+            const existingAuth = VeriTag.getAuth();
+            if (existingAuth && existingAuth.accessToken) {
+                const banner = document.getElementById("already-logged-banner");
+                const portal = VeriTag.getPortalMeta(existingAuth.vaiTro);
+                banner.classList.remove("vt-hidden");
+                VeriTag.clear(banner);
+                banner.appendChild(VeriTag.el("strong", {
+                    text: "Bạn đang đăng nhập với tài khoản: " + (existingAuth.hoTen || existingAuth.email) + " (" + existingAuth.vaiTro + ")"
+                }));
+                banner.appendChild(VeriTag.el("div", { class: "vt-cta-row vt-mt-1" }, [
+                    VeriTag.el("a", { href: portal.href, class: "vt-btn vt-btn-primary vt-btn-sm", text: "Vào " + portal.label }),
+                    VeriTag.el("a", { href: "/index.html", class: "vt-btn vt-btn-outline vt-btn-sm", text: "Về trang chủ" }),
+                    VeriTag.el("button", {
+                        type: "button",
+                        class: "vt-btn vt-btn-ghost vt-btn-sm",
+                        text: "Đăng xuất để đổi tài khoản",
+                        onClick: () => {
+                            VeriTag.clearAuth();
+                            window.location.reload();
+                        }
+                    })
+                ]));
+            }
 
             const params = new URLSearchParams(window.location.search);
             const rawReturnUrl = params.get("returnUrl") || "";

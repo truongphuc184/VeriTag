@@ -97,7 +97,7 @@
                         <li>Quản trị sản phẩm &amp; báo cáo lượt quét cơ bản</li>
                         <li>Hỗ trợ kỹ thuật triển khai ban đầu</li>
                     </ul>
-                    <a href="/login.html?tab=partner-register&plan=MINI_QR" class="vt-btn vt-btn-outline vt-btn-block">Đăng ký ngay</a>
+                    <a href="/mua-goi.html?plan=MINI_QR" class="vt-btn vt-btn-outline vt-btn-block">Mua gói &amp; Xuất hóa đơn</a>
                 </article>
 
                 <!-- BRAND QR -->
@@ -113,7 +113,7 @@
                         <li>Nhận đơn đặt mua chuyển tiếp không thu hộ</li>
                         <li>Thống kê thiết bị ước tính &amp; vị trí quét</li>
                     </ul>
-                    <a href="/login.html?tab=partner-register&plan=BRAND_QR" class="vt-btn vt-btn-outline vt-btn-block">Đăng ký ngay</a>
+                    <a href="/mua-goi.html?plan=BRAND_QR" class="vt-btn vt-btn-outline vt-btn-block">Mua gói &amp; Xuất hóa đơn</a>
                 </article>
 
                 <!-- GROWTH QR (NỔI BẬT) -->
@@ -131,7 +131,7 @@
                         <li>Cảnh báo gian lận quét lặp &amp; dò mã PIN</li>
                         <li>Xuất lệnh khóa/mở hàng loạt &amp; thu hồi lô</li>
                     </ul>
-                    <a href="/login.html?tab=partner-register&plan=GROWTH_QR" class="vt-btn vt-btn-gold vt-btn-block">Đăng ký ngay</a>
+                    <a href="/mua-goi.html?plan=GROWTH_QR" class="vt-btn vt-btn-gold vt-btn-block">Mua gói &amp; Xuất hóa đơn</a>
                 </article>
 
                 <!-- DISTRIBUTION QR -->
@@ -147,7 +147,7 @@
                         <li>Hỗ trợ tích hợp API/ERP theo yêu cầu</li>
                         <li>Tư vấn vận hành và hỗ trợ ưu tiên 24/7</li>
                     </ul>
-                    <a href="/login.html?tab=partner-register&plan=DISTRIBUTION_QR" class="vt-btn vt-btn-navy vt-btn-block">Đăng ký ngay</a>
+                    <a href="/mua-goi.html?plan=DISTRIBUTION_QR" class="vt-btn vt-btn-navy vt-btn-block">Mua gói &amp; Xuất hóa đơn</a>
                 </article>
             </div>
 
@@ -227,11 +227,11 @@
                             <div>✓ Nâng cấp lên gói MINI / BRAND / GROWTH bất cứ lúc nào</div>
                         </div>
 
-                        <a id="btn-retail-register" href="/login.html?tab=partner-register&plan=MUA_LE&qty=1000&print=0" class="vt-btn vt-btn-gold vt-btn-lg vt-btn-block">
-                            Đăng ký mua lẻ ngay →
+                        <a id="btn-retail-register" href="/mua-goi.html?plan=MUA_LE&qty=1000&print=0" class="vt-btn vt-btn-gold vt-btn-lg vt-btn-block">
+                            Mua lẻ &amp; Xuất hóa đơn GTGT →
                         </a>
                         <div class="vt-small" style="color:#94a3b8; margin-top:10px; text-align:center;">
-                            Đơn giá tham khảo chưa bao gồm VAT.
+                            Hỗ trợ xuất Hóa đơn điện tử GTGT (VAT 10%) ngay sau thanh toán.
                         </div>
                     </div>
                 </div>
@@ -269,7 +269,7 @@
 
     <div id="vt-footer-mount"></div>
 
-    <script src="/js/common.js?v=muale"></script>
+    <script src="/js/common.js?v=billing"></script>
     <script>
         (() => {
             "use strict";
@@ -316,7 +316,7 @@
                     btn.classList.toggle("active", parseInt(btn.dataset.qty, 10) === raw);
                 });
 
-                ctaBtn.href = "/login.html?tab=partner-register&plan=MUA_LE&qty=" + encodeURIComponent(raw) + "&print=" + withPrint;
+                ctaBtn.href = "/mua-goi.html?plan=MUA_LE&qty=" + encodeURIComponent(raw) + "&print=" + withPrint;
             }
 
             chips.forEach((btn) => {

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mua gói dịch vụ &amp; Xuất hóa đơn GTGT — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css?v=billing">
+    <style>
+        .checkout-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 0.75fr;
+            gap: 24px;
+            align-items: start;
+        }
+        .summary-sticky {
+            position: sticky;
+            top: 86px;
+        }
+        .summary-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            font-size: 0.92rem;
+            border-bottom: 1px dashed var(--vt-border);
+        }
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0 6px;
+            font-size: 1.18rem;
+            font-weight: 900;
+            color: var(--vt-primary);
+        }
+        .pay-qr-box {
+            background: linear-gradient(135deg, #0a2558, #0b5ed7);
+            color: #fff;
+            border-radius: 18px;
+            padding: 22px;
+        }
+        .pay-qr-inner {
+            display: grid;
+            grid-template-columns: 168px 1fr;
+            gap: 18px;
+            align-items: center;
+            margin-top: 14px;
+        }
+        #pay-qr-canvas {
+            width: 160px;
+            height: 160px;
+            border-radius: 12px;
+            background: #fff;
+            padding: 6px;
+            display: block;
+        }
+        @media (max-width: 860px) {
+            .checkout-grid,
+            .pay-qr-inner { grid-template-columns: 1fr; }
+            .summary-sticky { position: static; }
+            #pay-qr-canvas { margin: 0 auto; }
+        }
+    </style>
+</head>
+<body style="background:var(--vt-ice);">
+    <div id="vt-header-mount"></div>
+
+    <main class="vt-section-sm">
+        <div class="vt-container" style="max-width:1080px;">
+            <div class="vt-section-header" style="margin-bottom:26px;">
+                <span class="vt-kicker">THANH TOÁN &amp; HÓA ĐƠN ĐIỆN TỬ GTGT</span>
+                <h1 class="vt-title">Mua gói dịch vụ VeriTag</h1>
+                <p class="vt-lead">Chọn gói mã QR hoặc mua lẻ theo số lượng, thanh toán nhanh và nhận ngay hóa đơn GTGT điện tử (VAT 10%) định dạng in A4 / PDF.</p>
+            </div>
+
+            <div class="checkout-grid">
+                <!-- CỘT TRÁI: FORM MUA GÓI & THÔNG TIN XUẤT HÓA ĐƠN -->
+                <div style="display:flex; flex-direction:column; gap:20px;">
+                    <section class="vt-card">
+                        <h2 style="margin:0 0 14px; font-size:1.12rem; color:#0a2558;">1. Chọn gói dịch vụ</h2>
+
+                        <form id="order-form">
+                            <div class="vt-field">
+                                <label for="co-plan">Gói dịch vụ VeriTag</label>
+                                <select id="co-plan" class="vt-select" required>
+                                    <option value="MUA_LE">Mua lẻ theo số lượng (Từ 100 mã — 120đ–500đ/mã)</option>
+                                    <option value="MINI_QR">MINI QR — 50.000 mã (3.500.000đ)</option>
+                                    <option value="BRAND_QR">BRAND QR — 100.000 mã (8.000.000đ)</option>
+                                    <option value="GROWTH_QR" selected>GROWTH QR — 300.000 mã (12.000.000đ — Khuyên dùng)</option>
+                                    <option value="DISTRIBUTION_QR">DISTRIBUTION QR — 1.000.000 mã (30.000.000đ)</option>
+                                </select>
+                            </div>
+
+                            <div id="co-retail-fields" class="vt-card-flat vt-hidden" style="background:#fffbeb; border-color:#fde68a; margin-bottom:14px;">
+                                <div class="vt-grid-2">
+                                    <div class="vt-field" style="margin-bottom:0;">
+                                        <label for="co-qty">Số lượng mã QR (tối thiểu 100)</label>
+                                        <input id="co-qty" type="number" min="100" max="5000000" step="100" value="1000" class="vt-input">
+                                    </div>
+                                    <div class="vt-field" style="margin-bottom:0;">
+                                        <label for="co-print">Hình thức nhận mã</label>
+                                        <select id="co-print" class="vt-select">
+                                            <option value="0">Chỉ xuất file mã QR điện tử (+0đ/mã)</option>
+                                            <option value="1">Kèm in tem vỡ phủ cào chống giả (+150đ/mã)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <h2 style="margin:20px 0 12px; font-size:1.12rem; color:#0a2558;">2. Thông tin xuất hóa đơn GTGT</h2>
+                            <div id="co-prefill-note" class="vt-status-box ok vt-small vt-hidden" style="margin-bottom:14px;"></div>
+
+                            <div class="vt-grid-2">
+                                <div class="vt-field">
+                                    <label for="co-company">Tên công ty / Đơn vị mua hàng *</label>
+                                    <input id="co-company" type="text" class="vt-input" placeholder="Công ty TNHH / Hộ kinh doanh..." required>
+                                </div>
+                                <div class="vt-field">
+                                    <label for="co-mst">Mã số thuế (để xuất hóa đơn VAT)</label>
+                                    <input id="co-mst" type="text" class="vt-input" placeholder="Ví dụ: 0109123456">
+                                </div>
+                            </div>
+
+                            <div class="vt-field">
+                                <label for="co-address">Địa chỉ ghi trên hóa đơn *</label>
+                                <input id="co-address" type="text" class="vt-input" placeholder="Số nhà, Đường, Quận/Huyện, Tỉnh/Thành phố" required>
+                            </div>
+
+                            <div class="vt-grid-2">
+                                <div class="vt-field">
+                                    <label for="co-email">Email nhận hóa đơn điện tử *</label>
+                                    <input id="co-email" type="email" class="vt-input" placeholder="ketoan@doanhnghiep.vn" required>
+                                </div>
+                                <div class="vt-field">
+                                    <label for="co-phone">Số điện thoại liên hệ</label>
+                                    <input id="co-phone" type="tel" class="vt-input" placeholder="090...">
+                                </div>
+                            </div>
+
+                            <div class="vt-grid-2">
+                                <div class="vt-field">
+                                    <label for="co-pay-method">Phương thức thanh toán</label>
+                                    <select id="co-pay-method" class="vt-select">
+                                        <option value="CHUYEN_KHOAN">Chuyển khoản ngân hàng (QR VietQR)</option>
+                                        <option value="THE_NOI_DIA">Thẻ ATM / Tài khoản nội địa</option>
+                                        <option value="VI_DIEN_TU">Ví điện tử doanh nghiệp</option>
+                                    </select>
+                                </div>
+                                <div class="vt-field">
+                                    <label for="co-note">Ghi chú xuất hóa đơn (tùy chọn)</label>
+                                    <input id="co-note" type="text" class="vt-input" placeholder="Ví dụ: Giao tem về kho Hà Nội...">
+                                </div>
+                            </div>
+
+                            <button id="btn-create-order" type="submit" class="vt-btn vt-btn-primary vt-btn-lg vt-btn-block">
+                                Tạo đơn thanh toán &amp; Chuẩn bị hóa đơn GTGT →
+                            </button>
+                        </form>
+                    </section>
+
+                    <!-- KHỐI THANH TOÁN & XÁC NHẬN XUẤT HÓA ĐƠN (HIỆN SAU KHI TẠO ĐƠN) -->
+                    <section id="payment-step-box" class="pay-qr-box vt-hidden">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <span class="vt-badge" style="background:#facc15; color:#0a2558;">BƯỚC CUỐI • THANH TOÁN &amp; XUẤT HÓA ĐƠN</span>
+                            <strong id="pay-order-code" style="font-family:Consolas,monospace; font-size:0.98rem;"></strong>
+                        </div>
+                        <div class="pay-qr-inner">
+                            <canvas id="pay-qr-canvas" width="220" height="220"></canvas>
+                            <div>
+                                <div style="font-size:0.9rem; color:#dbeafe;">Quét QR chuyển khoản hoặc xác nhận thanh toán trực tuyến để hệ thống phát hành ngay hóa đơn điện tử GTGT:</div>
+                                <div id="pay-bank-info" class="vt-small" style="margin-top:10px; line-height:1.65; color:#fff;"></div>
+                                <div class="vt-cta-row vt-mt-2">
+                                    <button id="btn-confirm-paid" type="button" class="vt-btn vt-btn-gold">✓ Xác nhận đã thanh toán &amp; Xuất hóa đơn</button>
+                                    <a id="btn-view-draft-invoice" href="#" class="vt-btn it-btn-white-outline vt-btn-sm">Xem bản nháp hóa đơn</a>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- KẾT QUẢ ĐÃ XUẤT HÓA ĐƠN -->
+                    <section id="paid-done-box" class="vt-card vt-hidden" style="border-color:#86efac; background:#f0fdf4;">
+                        <strong style="color:#15803d; font-size:1.08rem; display:block;">✓ Thanh toán thành công — Hóa đơn điện tử GTGT đã được phát hành!</strong>
+                        <p id="paid-done-desc" class="vt-small vt-mt-1" style="color:#166534; margin-bottom:14px;"></p>
+                        <div class="vt-cta-row">
+                            <a id="btn-open-invoice" href="#" class="vt-btn vt-btn-primary">Mở &amp; In Hóa đơn GTGT (A4 / PDF)</a>
+                            <a href="/partner.html" class="vt-btn vt-btn-outline">Về Cổng Đối tác</a>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- CỘT PHẢI: TÓM TẮT THANH TOÁN -->
+                <aside class="vt-card summary-sticky">
+                    <h2 style="margin:0 0 12px; font-size:1.08rem; color:#0a2558;">Tóm tắt đơn hàng</h2>
+                    <div class="summary-line">
+                        <span class="vt-muted">Gói đã chọn</span>
+                        <strong id="sum-plan-name" style="text-align:right; color:#0a2558;"></strong>
+                    </div>
+                    <div class="summary-line">
+                        <span class="vt-muted">Số lượng mã QR</span>
+                        <strong id="sum-qty"></strong>
+                    </div>
+                    <div class="summary-line">
+                        <span class="vt-muted">Đơn giá trung bình</span>
+                        <strong id="sum-unit"></strong>
+                    </div>
+                    <div class="summary-line">
+                        <span class="vt-muted">Tạm tính (chưa VAT)</span>
+                        <strong id="sum-sub"></strong>
+                    </div>
+                    <div class="summary-line">
+                        <span class="vt-muted">Thuế GTGT (10%)</span>
+                        <strong id="sum-vat"></strong>
+                    </div>
+                    <div class="summary-total">
+                        <span>Tổng thanh toán</span>
+                        <span id="sum-total"></span>
+                    </div>
+                    <p class="vt-small vt-muted" style="margin:6px 0 0;">
+                        Hệ thống tự động xuất <strong>Hóa đơn điện tử GTGT</strong> theo thông tin công ty &amp; MST bạn nhập ngay khi xác nhận thanh toán.
+                    </p>
+                    <hr style="border:none; border-top:1px solid var(--vt-border); margin:16px 0;">
+                    <div class="vt-small vt-muted" style="line-height:1.55;">
+                        Cần tra cứu hóa đơn đã mua trước đó?
+                        <div class="vt-mt-1" style="display:flex; gap:6px;">
+                            <input id="lookup-inv-input" type="text" class="vt-input" placeholder="Nhập mã HD-VT-2026-0001" style="padding:7px 10px; font-size:0.84rem;">
+                            <button id="btn-lookup-inv" type="button" class="vt-btn vt-btn-outline vt-btn-sm">Xem</button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <div id="vt-footer-mount"></div>
+
+    <script src="/vendor/qrcode.min.js"></script>
+    <script src="/js/common.js?v=billing"></script>
+    <script>
+        (() => {
+            "use strict";
+            VeriTag.initShell("pricing");
+
+            const planEl = document.getElementById("co-plan");
+            const retailFields = document.getElementById("co-retail-fields");
+            const qtyEl = document.getElementById("co-qty");
+            const printEl = document.getElementById("co-print");
+            const companyEl = document.getElementById("co-company");
+            const mstEl = document.getElementById("co-mst");
+            const addrEl = document.getElementById("co-address");
+            const emailEl = document.getElementById("co-email");
+            const phoneEl = document.getElementById("co-phone");
+            const payMethodEl = document.getElementById("co-pay-method");
+            const noteEl = document.getElementById("co-note");
+
+            let createdInvoice = null;
+
+            const FIXED_PLANS = {
+                MINI_QR: { name: "MINI QR", qty: 50000, sub: 3500000, unit: 70 },
+                BRAND_QR: { name: "BRAND QR", qty: 100000, sub: 8000000, unit: 80 },
+                GROWTH_QR: { name: "GROWTH QR", qty: 300000, sub: 12000000, unit: 40 },
+                DISTRIBUTION_QR: { name: "DISTRIBUTION QR", qty: 1000000, sub: 30000000, unit: 30 }
+            };
+
+            function recalcSummary() {
+                const plan = planEl.value;
+                const isRetail = plan === "MUA_LE";
+                retailFields.classList.toggle("vt-hidden", !isRetail);
+
+                let name, qty, unit, sub;
+                if (isRetail) {
+                    qty = parseInt(qtyEl.value, 10);
+                    if (Number.isNaN(qty) || qty < 100) qty = 100;
+                    const withPrint = printEl.value === "1";
+                    const base = qty < 1000 ? 500 : (qty < 5000 ? 300 : (qty < 10000 ? 200 : 120));
+                    unit = base + (withPrint ? 150 : 0);
+                    sub = qty * unit;
+                    name = "Mua lẻ (" + (withPrint ? "Kèm in tem" : "File QR") + ")";
+                } else {
+                    const p = FIXED_PLANS[plan] || FIXED_PLANS.GROWTH_QR;
+                    name = p.name;
+                    qty = p.qty;
+                    unit = p.unit;
+                    sub = p.sub;
+                }
+
+                const vat = Math.round(sub * 0.1);
+                const total = sub + vat;
+
+                document.getElementById("sum-plan-name").textContent = name;
+                document.getElementById("sum-qty").textContent = qty.toLocaleString("vi-VN") + " mã";
+                document.getElementById("sum-unit").textContent = unit.toLocaleString("vi-VN") + "đ / mã";
+                document.getElementById("sum-sub").textContent = sub.toLocaleString("vi-VN") + " VNĐ";
+                document.getElementById("sum-vat").textContent = vat.toLocaleString("vi-VN") + " VNĐ";
+                document.getElementById("sum-total").textContent = total.toLocaleString("vi-VN") + " VNĐ";
+            }
+
+            // Đọc query string từ bang-gia.html
+            const params = new URLSearchParams(window.location.search);
+            const qPlan = (params.get("plan") || "").toUpperCase();
+            if (["MUA_LE", "MINI_QR", "BRAND_QR", "GROWTH_QR", "DISTRIBUTION_QR"].includes(qPlan)) {
+                planEl.value = qPlan;
+            }
+            const qQty = parseInt(params.get("qty") || "", 10);
+            if (!Number.isNaN(qQty) && qQty >= 100) {
+                qtyEl.value = String(qQty);
+            }
+            if (params.get("print") === "1" || params.get("print") === "0") {
+                printEl.value = params.get("print");
+            }
+
+            planEl.addEventListener("change", recalcSummary);
+            qtyEl.addEventListener("input", recalcSummary);
+            printEl.addEventListener("change", recalcSummary);
+            recalcSummary();
+
+            // Tự điền thông tin nếu người dùng đã đăng nhập
+            async function loadPrefill() {
+                const auth = VeriTag.getAuth();
+                if (!auth || !auth.accessToken) return;
+                const res = await VeriTag.apiFetch("/api/billing/prefill", { silentError: true });
+                if (!res.ok || !res.data) return;
+                const d = res.data;
+                if (d.tenDonViMua) companyEl.value = d.tenDonViMua;
+                if (d.maSoThueMua) mstEl.value = d.maSoThueMua;
+                if (d.diaChiMua) addrEl.value = d.diaChiMua;
+                if (d.email) emailEl.value = d.email;
+                if (d.soDienThoai) phoneEl.value = d.soDienThoai;
+                const noteBox = document.getElementById("co-prefill-note");
+                noteBox.textContent = "Đã tự điền sẵn thông tin từ tài khoản đang đăng nhập (" + d.email + "). Bạn có thể chỉnh sửa thông tin xuất hóa đơn nếu cần.";
+                noteBox.classList.remove("vt-hidden");
+            }
+            loadPrefill();
+
+            document.getElementById("order-form").addEventListener("submit", async (ev) => {
+                ev.preventDefault();
+                const btn = document.getElementById("btn-create-order");
+                btn.disabled = true;
+
+                const isRetail = planEl.value === "MUA_LE";
+                const payload = {
+                    goiDichVu: planEl.value,
+                    soLuongMa: isRetail ? Math.max(100, parseInt(qtyEl.value, 10) || 1000) : null,
+                    kemInTem: isRetail && printEl.value === "1",
+                    tenDonViMua: companyEl.value.trim(),
+                    maSoThueMua: mstEl.value.trim() || null,
+                    diaChiMua: addrEl.value.trim(),
+                    emailNhanHoaDon: emailEl.value.trim(),
+                    sdtLienHe: phoneEl.value.trim() || null,
+                    phuongThucThanhToan: payMethodEl.value,
+                    ghiChu: noteEl.value.trim() || null
+                };
+
+                const res = await VeriTag.apiFetch("/api/billing/orders", {
+                    method: "POST",
+                    body: payload
+                });
+                btn.disabled = false;
+                if (!res.ok || !res.data) return;
+
+                createdInvoice = res.data.invoice;
+                const bank = res.data.thongTinChuyenKhoan;
+
+                document.getElementById("pay-order-code").textContent = createdInvoice.maHoaDon;
+                const bankInfo = document.getElementById("pay-bank-info");
+                VeriTag.clear(bankInfo);
+                bankInfo.appendChild(VeriTag.el("div", { text: "Ngân hàng: " + bank.nganHang }));
+                bankInfo.appendChild(VeriTag.el("div", { text: "Số TK: " + bank.soTaiKhoan + " — " + bank.chuTaiKhoan }));
+                bankInfo.appendChild(VeriTag.el("div", { text: "Số tiền: " + Number(bank.soTien).toLocaleString("vi-VN") + " VNĐ" }));
+                bankInfo.appendChild(VeriTag.el("div", { text: "Nội dung CK: " + bank.noiDung }));
+
+                const draftLink = document.getElementById("btn-view-draft-invoice");
+                draftLink.href = "/hoa-don.html?ma=" + encodeURIComponent(createdInvoice.maHoaDon);
+
+                try {
+                    VeriTag.renderQrToCanvas(document.getElementById("pay-qr-canvas"), bank.qrPayload, 220, "#0A2558", "#FFFFFF");
+                } catch {}
+
+                const payBox = document.getElementById("payment-step-box");
+                payBox.classList.remove("vt-hidden");
+                document.getElementById("paid-done-box").classList.add("vt-hidden");
+                payBox.scrollIntoView({ behavior: "smooth", block: "center" });
+                VeriTag.toast("Đã tạo đơn " + createdInvoice.maHoaDon + ". Hãy xác nhận thanh toán để xuất hóa đơn GTGT.", "success");
+            });
+
+            document.getElementById("btn-confirm-paid").addEventListener("click", async () => {
+                if (!createdInvoice) return;
+                const btn = document.getElementById("btn-confirm-paid");
+                btn.disabled = true;
+
+                const res = await VeriTag.apiFetch("/api/billing/orders/" + encodeURIComponent(createdInvoice.maHoaDon) + "/confirm-payment", {
+                    method: "POST",
+                    body: {
+                        emailXacNhan: emailEl.value.trim(),
+                        maGiaoDich: "VCB" + Date.now().toString().slice(-8)
+                    }
+                });
+                btn.disabled = false;
+                if (!res.ok || !res.data) return;
+
+                const inv = res.data.invoice;
+                createdInvoice = inv;
+                document.getElementById("payment-step-box").classList.add("vt-hidden");
+                document.getElementById("paid-done-desc").textContent =
+                    "Mã hóa đơn: " + inv.maHoaDon + " • Ký hiệu: " + inv.kyHieuHoaDon +
+                    " • Số hóa đơn: " + inv.soHoaDon + " • Tổng thanh toán: " +
+                    Number(inv.tongThanhToan).toLocaleString("vi-VN") + " VNĐ.";
+                document.getElementById("btn-open-invoice").href = "/hoa-don.html?ma=" + encodeURIComponent(inv.maHoaDon);
+                const doneBox = document.getElementById("paid-done-box");
+                doneBox.classList.remove("vt-hidden");
+                doneBox.scrollIntoView({ behavior: "smooth", block: "center" });
+                VeriTag.toast("Đã xuất hóa đơn điện tử GTGT số " + inv.soHoaDon + "!", "success");
+            });
+
+            document.getElementById("btn-lookup-inv").addEventListener("click", () => {
+                const code = document.getElementById("lookup-inv-input").value.trim().toUpperCase();
+                if (!code) {
+                    VeriTag.toast("Nhập mã hóa đơn cần tra cứu (ví dụ HD-VT-2026-0001).", "warning");
+                    return;
+                }
+                window.location.href = "/hoa-don.html?ma=" + encodeURIComponent(code);
+            });
+        })();
+    </script>
+</body>
+</html>

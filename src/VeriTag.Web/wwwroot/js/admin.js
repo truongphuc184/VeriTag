@@ -34,6 +34,7 @@
         { id: "partners", label: "🏢 Duyệt Đối tác" },
         { id: "batches", label: "🏷 Thẩm định lô & Phát hành" },
         { id: "lookup-bulk", label: "🔍 Tra cứu nội bộ & Khóa mã" },
+        { id: "invoices", label: "🧾 Hóa đơn dịch vụ GTGT" },
         { id: "rewards", label: "🎁 Quà tặng & E-Voucher" },
         { id: "alerts-audit", label: "🛡 Cảnh báo, Khiếu nại & Audit" }
     ];
@@ -805,11 +806,109 @@
         ]));
     }
 
+    // ==================== 5B. HÓA ĐƠN DỊCH VỤ GTGT ====================
+    async function renderInvoices() {
+        titleEl.textContent = "Quản lý Đơn mua gói & Hóa đơn điện tử GTGT";
+        VeriTag.clear(contentEl);
+
+        const res = await VeriTag.apiFetch("/api/billing/my-invoices");
+        const data = (res.ok && res.data) ? res.data : { items: [], tongDoanhThu: 0, soDaThanhToan: 0, soChoThanhToan: 0 };
+        const items = Array.isArray(data.items) ? data.items : [];
+
+        contentEl.appendChild(VeriTag.el("div", { class: "vt-kpi-grid" }, [
+            kpiCard("Tổng doanh thu (đã xuất HĐ)", VeriTag.formatMoney(data.tongDoanhThu || 0)),
+            kpiCard("Hóa đơn đã phát hành", data.soDaThanhToan || 0),
+            kpiCard("Đơn chờ thanh toán", data.soChoThanhToan || 0)
+        ]));
+
+        const tbody = VeriTag.el("tbody");
+        if (items.length === 0) {
+            tbody.appendChild(VeriTag.el("tr", {}, [
+                VeriTag.el("td", { colspan: "7", class: "vt-muted", text: "Chưa có hóa đơn dịch vụ nào." })
+            ]));
+        } else {
+            for (const inv of items) {
+                const isPaid = inv.trangThaiThanhToan === "DA_THANH_TOAN";
+                const actions = [
+                    VeriTag.el("a", {
+                        href: "/hoa-don.html?ma=" + encodeURIComponent(inv.maHoaDon),
+                        target: "_blank",
+                        class: "vt-btn vt-btn-primary vt-btn-sm",
+                        text: isPaid ? "Xem / In HĐ" : "Bản nháp"
+                    })
+                ];
+                if (!isPaid && inv.trangThaiThanhToan === "CHO_THANH_TOAN") {
+                    actions.push(VeriTag.el("button", {
+                        type: "button",
+                        class: "vt-btn vt-btn-outline vt-btn-sm",
+                        text: "Duyệt thanh toán & Xuất HĐ",
+                        onClick: async () => {
+                            const r = await VeriTag.apiFetch("/api/billing/orders/" + encodeURIComponent(inv.maHoaDon) + "/confirm-payment", {
+                                method: "POST",
+                                body: {}
+                            });
+                            if (r.ok) {
+                                VeriTag.toast("Đã duyệt thanh toán & xuất HĐ " + inv.soHoaDon, "success");
+                                renderInvoices();
+                            }
+                        }
+                    }));
+                }
+
+                tbody.appendChild(VeriTag.el("tr", {}, [
+                    VeriTag.el("td", {}, [
+                        VeriTag.el("strong", { text: inv.maHoaDon }),
+                        VeriTag.el("div", { class: "vt-small vt-muted", text: "Số: " + inv.soHoaDon + " (" + inv.kyHieuHoaDon + ")" })
+                    ]),
+                    VeriTag.el("td", {}, [
+                        VeriTag.el("strong", { text: inv.tenDonViMua }),
+                        VeriTag.el("div", { class: "vt-small vt-muted", text: "MST: " + (inv.maSoThueMua || "—") + " • " + inv.emailNhanHoaDon })
+                    ]),
+                    VeriTag.el("td", {}, [
+                        VeriTag.el("div", { text: inv.goiDichVu + " (" + Number(inv.soLuongMa).toLocaleString("vi-VN") + " mã)" }),
+                        VeriTag.el("div", { class: "vt-small vt-muted", text: inv.kemInTem ? "Kèm in tem phủ cào" : "File QR / Gói hệ thống" })
+                    ]),
+                    VeriTag.el("td", { text: VeriTag.formatMoney(inv.tongThanhToan) }),
+                    VeriTag.el("td", {}, [
+                        VeriTag.el("span", {
+                            class: "vt-badge " + (isPaid ? "vt-badge-green" : "vt-badge-amber"),
+                            text: isPaid ? "Đã xuất HĐ GTGT" : "Chờ thanh toán"
+                        })
+                    ]),
+                    VeriTag.el("td", { text: VeriTag.formatDateTime(inv.ngayXuatHoaDon || inv.ngayTao) }),
+                    VeriTag.el("td", {}, [VeriTag.el("div", { class: "vt-cta-row" }, actions)])
+                ]));
+            }
+        }
+
+        contentEl.appendChild(VeriTag.el("section", { class: "vt-card" }, [
+            VeriTag.el("div", { style: "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;" }, [
+                VeriTag.el("h2", { style: "margin:0; font-size:1.05rem;", text: "Tất cả Hóa đơn dịch vụ GTGT" }),
+                VeriTag.el("a", { href: "/mua-goi.html", class: "vt-btn vt-btn-primary vt-btn-sm", text: "+ Tạo đơn mua gói mới" })
+            ]),
+            VeriTag.el("div", { class: "vt-table-wrap" }, [
+                VeriTag.el("table", { class: "vt-data-table" }, [
+                    VeriTag.el("thead", {}, [VeriTag.el("tr", {}, [
+                        VeriTag.el("th", { text: "Mã / Số HĐ" }),
+                        VeriTag.el("th", { text: "Đơn vị mua hàng" }),
+                        VeriTag.el("th", { text: "Gói & Số lượng" }),
+                        VeriTag.el("th", { text: "Tổng (gồm VAT)" }),
+                        VeriTag.el("th", { text: "Trạng thái" }),
+                        VeriTag.el("th", { text: "Ngày lập" }),
+                        VeriTag.el("th", { text: "Thao tác" })
+                    ])]),
+                    tbody
+                ])
+            ])
+        ]));
+    }
+
     function loadTab() {
         if (activeTab === "overview") renderOverview();
         else if (activeTab === "partners") renderPartners();
         else if (activeTab === "batches") renderBatches();
         else if (activeTab === "lookup-bulk") renderLookupBulk();
+        else if (activeTab === "invoices") renderInvoices();
         else if (activeTab === "rewards") renderRewards();
         else if (activeTab === "alerts-audit") renderAlertsAudit();
     }

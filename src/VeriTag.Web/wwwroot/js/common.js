@@ -226,12 +226,22 @@
             ])
         ]);
 
-        const toggleBtn = el("button", {
+        const auth = getAuth();
+        const mobileActions = el("div", { class: "vt-mobile-actions" });
+        if (auth && auth.accessToken) {
+            const pQuick = getPortalMeta(auth.vaiTro);
+            mobileActions.appendChild(el("a", {
+                class: "vt-btn vt-btn-primary vt-btn-sm vt-mobile-portal-btn",
+                href: pQuick.href,
+                text: pQuick.label
+            }));
+        }
+        mobileActions.appendChild(el("button", {
             type: "button",
             class: "vt-mobile-toggle",
             text: "☰ Menu",
             onClick: () => nav.classList.toggle("mobile-open")
-        });
+        }));
 
         const links = el("ul", { class: "vt-nav-links" }, [
             el("li", { class: "vt-nav-item" }, [
@@ -256,7 +266,6 @@
         ]);
 
         const authBox = el("div", { class: "vt-nav-auth" });
-        const auth = getAuth();
         if (auth && auth.accessToken) {
             const portal = getPortalMeta(auth.vaiTro);
             authBox.appendChild(el("span", { class: "vt-user-pill", text: auth.hoTen || auth.email }));
@@ -277,7 +286,7 @@
         }
 
         inner.appendChild(brand);
-        inner.appendChild(toggleBtn);
+        inner.appendChild(mobileActions);
         inner.appendChild(links);
         inner.appendChild(authBox);
         nav.appendChild(inner);
@@ -304,6 +313,7 @@
                         el("h4", { text: "Giải pháp" }),
                         el("p", {}, [el("a", { href: "/in-tem.html", text: "Dịch vụ in tem chống giả" })]),
                         el("p", {}, [el("a", { href: "/bang-gia.html", text: "Bảng giá gói dịch vụ" })]),
+                        el("p", {}, [el("a", { href: "/mua-goi.html", text: "Mua gói & Xuất hóa đơn GTGT" })]),
                         el("p", {}, [el("a", { href: "/s/VT6P2Q7V5D", text: "Thử quét tem VT6P2Q7V5D" })])
                     ]),
                     el("div", {}, [

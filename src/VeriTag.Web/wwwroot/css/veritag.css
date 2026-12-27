@@ -218,8 +218,14 @@ img {
     border: 1px solid var(--vt-border);
 }
 
-.vt-mobile-toggle {
+.vt-mobile-actions {
     display: none;
+    align-items: center;
+    gap: 8px;
+}
+
+.vt-mobile-toggle {
+    display: inline-flex;
     background: var(--vt-ice);
     border: 1px solid var(--vt-border);
     border-radius: 10px;
@@ -1823,7 +1829,7 @@ img {
 }
 
 @media (max-width: 820px) {
-    .vt-mobile-toggle { display: inline-flex; }
+    .vt-mobile-actions { display: inline-flex; }
     .vt-nav-links,
     .vt-nav-auth {
         display: none;
