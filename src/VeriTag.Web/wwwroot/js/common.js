@@ -246,7 +246,6 @@
             buildDropdown("Công cụ", [
                 { label: "Quét QR Online", sub: "Quét camera hoặc tải ảnh không cần app", href: "/quet-qr.html" },
                 { label: "Tạo mã QR miễn phí", sub: "Xuất PNG sắc nét & SVG trực tiếp", href: "/tao-qr.html" },
-                { label: "Demo tương tác", sub: "Trải nghiệm 3 tình huống quét tem", href: "/demo.html" },
                 { label: "In tem A4 Demo", sub: "In tờ tóm tắt & lưới tem 3 cột", href: "/in-tem-demo.html" }
             ]),
             el("li", { class: "vt-nav-item" }, [
@@ -301,7 +300,6 @@
                     ]),
                     el("div", {}, [
                         el("h4", { text: "Giải pháp" }),
-                        el("p", {}, [el("a", { href: "/demo.html", text: "Demo 3 tình huống quét tem" })]),
                         el("p", {}, [el("a", { href: "/bang-gia.html", text: "Bảng giá gói dịch vụ" })]),
                         el("p", {}, [el("a", { href: "/s/VTDEMO0001", text: "Thử quét tem VTDEMO0001" })])
                     ]),
