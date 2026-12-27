@@ -326,12 +326,32 @@
         host.appendChild(footer);
     }
 
+    function encodeUtf8Bytes(str) {
+        const text = String(str ?? "");
+        if (typeof TextEncoder !== "undefined") {
+            return Array.from(new TextEncoder().encode(text));
+        }
+        if (window.qrcode && window.qrcode.stringToBytesFuncs && window.qrcode.stringToBytesFuncs["UTF-8"]) {
+            return window.qrcode.stringToBytesFuncs["UTF-8"](text);
+        }
+        throw new Error("Trình duyệt không hỗ trợ mã hóa UTF-8.");
+    }
+
+    function ensureQrUtf8Mode() {
+        if (typeof window.qrcode === "function") {
+            window.qrcode.stringToBytes = encodeUtf8Bytes;
+        }
+    }
+
+    ensureQrUtf8Mode();
+
     function createQrMatrix(text, eccLevel = "M") {
         if (typeof window.qrcode !== "function") {
             throw new Error("Thư viện tạo mã QR chưa được tải.");
         }
+        ensureQrUtf8Mode();
         const qr = window.qrcode(0, eccLevel);
-        qr.addData(String(text));
+        qr.addData(String(text ?? ""), "Byte");
         qr.make();
         return qr;
     }
@@ -354,8 +374,9 @@
                 if (qr.isDark(r, c)) {
                     const x = Math.floor((c + margin) * cell);
                     const y = Math.floor((r + margin) * cell);
-                    const w = Math.ceil(cell);
-                    ctx.fillRect(x, y, w, w);
+                    const x2 = Math.floor((c + margin + 1) * cell);
+                    const y2 = Math.floor((r + margin + 1) * cell);
+                    ctx.fillRect(x, y, Math.max(1, x2 - x), Math.max(1, y2 - y));
                 }
             }
         }
