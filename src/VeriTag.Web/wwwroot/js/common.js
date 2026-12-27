@@ -248,6 +248,9 @@
                 { label: "Tạo mã QR miễn phí", sub: "Xuất PNG sắc nét & SVG trực tiếp", href: "/tao-qr.html" }
             ]),
             el("li", { class: "vt-nav-item" }, [
+                el("a", { class: "vt-nav-link" + (activeKey === "in-tem" ? " active" : ""), href: "/in-tem.html", text: "In tem" })
+            ]),
+            el("li", { class: "vt-nav-item" }, [
                 el("a", { class: "vt-nav-link" + (activeKey === "pricing" ? " active" : ""), href: "/bang-gia.html", text: "Bảng giá" })
             ])
         ]);
@@ -299,6 +302,7 @@
                     ]),
                     el("div", {}, [
                         el("h4", { text: "Giải pháp" }),
+                        el("p", {}, [el("a", { href: "/in-tem.html", text: "Dịch vụ in tem chống giả" })]),
                         el("p", {}, [el("a", { href: "/bang-gia.html", text: "Bảng giá gói dịch vụ" })]),
                         el("p", {}, [el("a", { href: "/s/VT6P2Q7V5D", text: "Thử quét tem VT6P2Q7V5D" })])
                     ]),

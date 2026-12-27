@@ -2,10 +2,624 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0;url=/in-tem-demo.html">
-    <title>Chuyển tới trang In bộ tem QR A4 — VeriTag</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>In tem chống hàng giả gắn QR mã hóa — VeriTag</title>
+    <link rel="stylesheet" href="/css/veritag.css?v=intem">
 </head>
 <body>
-    <p>Đang chuyển tới <a href="/in-tem-demo.html">In bộ tem QR A4 — VeriTag</a>...</p>
+    <div id="vt-header-mount"></div>
+
+    <main>
+        <!-- KHỐI 1: HERO GRADIENT NAVY & 4 THẺ THÔNG SỐ -->
+        <section class="it-hero">
+            <div class="vt-container it-hero-grid">
+                <div>
+                    <span class="it-hero-badge">MỘT TEM, MỘT MÃ QR ĐỘC BẢN</span>
+                    <h1 class="it-hero-title">
+                        IN TEM CHỐNG HÀNG GIẢ
+                        <span class="it-accent">GẮN QR MÃ HÓA</span>
+                    </h1>
+                    <p class="it-hero-desc">
+                        Mỗi tem điện tử VeriTag mang một mã QR độc bản kèm lớp phủ cào PIN 6 số bảo mật 2 lớp. In thành phẩm trên tem vỡ, hologram, decal chống nước hoặc xuất bộ file QR mã hóa sẵn gửi nhà in của doanh nghiệp.
+                    </p>
+                    <div class="vt-cta-row">
+                        <a href="/bang-gia.html" class="vt-btn vt-btn-gold vt-btn-lg">Nhận báo giá in tem →</a>
+                        <a href="/quet-qr.html" class="vt-btn it-btn-white-outline vt-btn-lg">Quét thử trang xác thực</a>
+                    </div>
+                </div>
+
+                <!-- KHUNG MINH HỌA TEM + QR QUÉT THỬ THẬT -->
+                <div class="it-hero-visual">
+                    <span class="it-pill-unique">✓ 1 tem = 1 mã QR</span>
+
+                    <!-- Mẫu tem ngang VeriTag minh họa bằng HTML/SVG -->
+                    <div class="it-hero-stamp-card" aria-label="Mẫu tem chống hàng giả ngang VeriTag">
+                        <div class="it-hero-stamp-head">
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span style="width:24px; height:24px; border-radius:7px; background:linear-gradient(135deg,#0b5ed7,#0a2558); color:#fff; font-weight:900; font-size:0.72rem; display:inline-flex; align-items:center; justify-content:center;">VT</span>
+                                <div style="line-height:1.15;">
+                                    <div style="font-size:0.72rem; font-weight:900; color:#0a2558; letter-spacing:0.03em;">TEM CHỐNG HÀNG GIẢ VERITAG</div>
+                                    <div style="font-size:0.65rem; color:#475569;">veritag.vn • Xác thực điện tử 2 lớp</div>
+                                </div>
+                            </div>
+                            <span style="font-size:0.68rem; font-weight:800; color:#0b5ed7; background:#e6f0ff; padding:3px 8px; border-radius:999px;">VT0001000</span>
+                        </div>
+                        <div class="it-hero-stamp-body">
+                            <div style="background:#fff; padding:5px; border-radius:8px; border:1px solid #cbdcf7;">
+                                <canvas id="hero-stamp-mini-qr" width="66" height="66" style="width:66px; height:66px; display:block;"></canvas>
+                            </div>
+                            <div style="font-size:0.72rem; color:#1e293b; line-height:1.4;">
+                                <strong style="color:#0a2558; display:block; margin-bottom:2px;">Quét QR kiểm tra hàng thật</strong>
+                                <span>Mở camera điện thoại, quét mã và nhập PIN 6 số dưới lớp cào để xem hành trình.</span>
+                            </div>
+                            <div style="background:linear-gradient(135deg,#cbd5e1,#94a3b8); color:#0f172a; border-radius:8px; padding:10px 8px; text-align:center; font-size:0.66rem; font-weight:800; border:1px dashed #475569; min-width:86px;">
+                                CÀO LẤY MÃ
+                                <span style="display:block; font-size:0.74rem; letter-spacing:0.12em; margin-top:2px;">••• •••</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thẻ trắng nổi Quét thử ngay (QR thật trỏ tới VT6P2Q7V5D) -->
+                    <div class="it-hero-float-qr">
+                        <canvas id="hero-live-qr" width="176" height="176" aria-label="Mã QR quét thử tem thật VT6P2Q7V5D"></canvas>
+                        <div style="min-width:0;">
+                            <span class="vt-badge vt-badge-blue">Quét thử ngay</span>
+                            <div style="font-weight:800; color:#0a2558; font-size:0.96rem; margin-top:6px;">Tem thật: <code id="hero-live-code">VT6P2Q7V5D</code></div>
+                            <p class="vt-small vt-muted" style="margin:4px 0 8px; line-height:1.4;">
+                                Lô <strong>SL2610-01</strong> (#3 — Mật ong hoa rừng Bắc Hà). Dùng camera điện thoại quét trực tiếp hoặc bấm mở nhanh.
+                            </p>
+                            <a id="hero-live-link" href="/s/VT6P2Q7V5D" class="vt-btn vt-btn-primary vt-btn-sm">Mở trang xác thực →</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4 THẺ THÔNG SỐ NỔI NGAY DƯỚI HERO -->
+        <section class="it-stats-wrap">
+            <div class="vt-container">
+                <div class="it-stats-grid">
+                    <article class="it-stat-card">
+                        <div class="it-stat-val">Từ 23đ</div>
+                        <div class="it-stat-desc">mỗi tem, gói in cơ bản kèm mã hóa QR</div>
+                    </article>
+                    <article class="it-stat-card">
+                        <div class="it-stat-val">2 – 5 ngày</div>
+                        <div class="it-stat-desc">từ khi chốt thiết kế đến triển khai</div>
+                    </article>
+                    <article class="it-stat-card">
+                        <div class="it-stat-val">100+</div>
+                        <div class="it-stat-desc">nhà in đối tác trên toàn quốc</div>
+                    </article>
+                    <article class="it-stat-card">
+                        <div class="it-stat-val">File QR</div>
+                        <div class="it-stat-desc">xuất file QR gửi nhà in của doanh nghiệp</div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- KHỐI 2: BÊN TRONG MỘT TEM ĐIỆN TỬ VERITAG (6 CHẤM TƯƠNG TÁC) -->
+        <section class="vt-section">
+            <div class="vt-container">
+                <div class="vt-section-header">
+                    <span class="vt-kicker">CẤU TẠO TEM ĐIỆN TỬ</span>
+                    <h2 class="vt-title">Bên trong một tem điện tử VeriTag</h2>
+                    <p class="vt-lead">Chạm hoặc di chuột vào từng số từ 1 đến 6 trên tem để xem chi tiết cấu tạo từng lớp bảo mật.</p>
+                </div>
+
+                <div class="it-anatomy-stage">
+                    <div class="it-big-stamp" id="anatomy-stamp">
+                        <!-- Khu vực 2: Tên công ty & Logo -->
+                        <div class="it-stamp-top-bar it-stamp-zone" data-zone="2">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <span style="width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,#0b5ed7,#0a2558); color:#fff; font-weight:900; font-size:0.9rem; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(11,94,215,0.28);">VT</span>
+                                <div>
+                                    <div style="font-size:0.86rem; font-weight:900; color:#0a2558; letter-spacing:0.03em;">CÔNG TY CP CÔNG NGHỆ VERITAG</div>
+                                    <div style="font-size:0.74rem; font-weight:700; color:#0b5ed7;">TEM XÁC THỰC ĐIỆN TỬ CHỐNG HÀNG GIẢ</div>
+                                </div>
+                            </div>
+                            <span style="font-size:0.74rem; font-weight:800; color:#0a2558; background:#fff; border:1px solid #bfdbfe; padding:4px 10px; border-radius:999px;">VeriTag</span>
+                            <button type="button" class="it-hotspot" data-part="2" style="top:-12px; left:48%;" aria-label="Thành phần 2: Tên công ty, logo thương hiệu">2</button>
+                        </div>
+
+                        <div class="it-stamp-mid">
+                            <!-- Khu vực 1: Mã QR động bên trái -->
+                            <div class="it-stamp-qr-box it-stamp-zone" data-zone="1">
+                                <canvas id="anatomy-left-qr" width="208" height="208" aria-label="Mã QR động VeriTag"></canvas>
+                                <div style="font-size:0.68rem; font-weight:700; color:#0a2558; margin-top:4px;">QUÉT KIỂM TRA</div>
+                                <button type="button" class="it-hotspot" data-part="1" style="top:-12px; left:-12px;" aria-label="Thành phần 1: Mã QR động">1</button>
+                            </div>
+
+                            <!-- Khu vực 4: Hướng dẫn sử dụng ở giữa -->
+                            <div style="padding:10px 12px;" class="it-stamp-zone" data-zone="4">
+                                <div style="font-size:0.78rem; font-weight:800; color:#0a2558; text-transform:uppercase; margin-bottom:6px;">Hướng dẫn xác thực</div>
+                                <div style="font-size:0.78rem; color:#334155; line-height:1.55;">
+                                    1. Dùng camera quét mã QR bên trái.<br>
+                                    2. Cào nhẹ lớp phủ nhũ bạc bên phải.<br>
+                                    3. Nhập mã PIN 6 số để xác nhận hàng thật, kích hoạt bảo hành &amp; tích điểm.
+                                </div>
+                                <button type="button" class="it-hotspot" data-part="4" style="bottom:-12px; left:45%;" aria-label="Thành phần 4: Hướng dẫn sử dụng">4</button>
+                            </div>
+
+                            <!-- Khu vực 3: Mã QR / PIN phủ cào bên phải -->
+                            <div class="it-stamp-scratch-box it-stamp-zone" data-zone="3">
+                                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0a2558" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                                </svg>
+                                <div style="font-size:0.74rem; font-weight:900; color:#0a2558;">LỚP PHỦ CÀO</div>
+                                <div style="font-size:0.72rem; font-weight:700; letter-spacing:0.14em; background:rgba(255,255,255,0.65); padding:2px 8px; border-radius:6px;">PIN ••• •••</div>
+                                <div style="font-size:0.65rem; color:#334155;">Cào nhẹ sau khi mua</div>
+                                <button type="button" class="it-hotspot" data-part="3" style="top:-12px; right:-12px;" aria-label="Thành phần 3: Mã QR hoặc PIN phủ cào">3</button>
+                            </div>
+                        </div>
+
+                        <div class="it-stamp-bottom-bar">
+                            <!-- Khu vực 5: Thông tin liên hệ -->
+                            <div class="it-stamp-zone" data-zone="5" style="padding:5px 10px; font-size:0.76rem; color:#334155; font-weight:600;">
+                                Website: <strong style="color:#0b5ed7;">veritag.vn</strong> &nbsp;•&nbsp; Hotline: <strong style="color:#0a2558;">1900 8868</strong>
+                                <button type="button" class="it-hotspot" data-part="5" style="bottom:-16px; left:14px;" aria-label="Thành phần 5: Thông tin liên hệ">5</button>
+                            </div>
+
+                            <!-- Khu vực 6: Mã số serial VT... -->
+                            <div class="it-stamp-zone" data-zone="6" style="padding:5px 12px; background:#fff; border:1px solid #bfdbfe; border-radius:8px; font-size:0.8rem; font-weight:800; color:#0a2558; font-family:Consolas, monospace;">
+                                S/N: VT0001000
+                                <button type="button" class="it-hotspot" data-part="6" style="bottom:-16px; right:-10px;" aria-label="Thành phần 6: Mã số serial VT">6</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lưới 2 cột x 3 hàng giải thích 6 thành phần -->
+                <div class="it-anatomy-grid" id="anatomy-list">
+                    <article class="it-anatomy-item" data-part="1" tabindex="0">
+                        <span class="vt-step-num">1</span>
+                        <div>
+                            <h3 class="vt-step-title">Mã QR động độc bản</h3>
+                            <p class="vt-step-desc vt-mt-1">Mỗi con tem mang 1 đường dẫn mã hóa duy nhất, tự động đếm lượt quét, ước tính số thiết bị và phát hiện dấu hiệu sao chép.</p>
+                        </div>
+                    </article>
+
+                    <article class="it-anatomy-item" data-part="2" tabindex="0">
+                        <span class="vt-step-num">2</span>
+                        <div>
+                            <h3 class="vt-step-title">Tên công ty, logo thương hiệu</h3>
+                            <p class="vt-step-desc vt-mt-1">In nổi bật tên đơn vị phát hành cùng nhận diện thương hiệu, giúp người tiêu dùng nhận ra hàng chính hãng ngay từ ánh nhìn đầu tiên.</p>
+                        </div>
+                    </article>
+
+                    <article class="it-anatomy-item" data-part="3" tabindex="0">
+                        <span class="vt-step-num">3</span>
+                        <div>
+                            <h3 class="vt-step-title">Mã QR / PIN phủ cào bảo mật</h3>
+                            <p class="vt-step-desc vt-mt-1">Mã bí mật 6 số phủ lớp nhũ bạc bảo vệ lớp 2, chỉ lưu dạng băm mật mã trên máy chủ và khóa chống dò tự động khi nhập sai quá 5 lần.</p>
+                        </div>
+                    </article>
+
+                    <article class="it-anatomy-item" data-part="4" tabindex="0">
+                        <span class="vt-step-num">4</span>
+                        <div>
+                            <h3 class="vt-step-title">Hướng dẫn sử dụng ngắn gọn</h3>
+                            <p class="vt-step-desc vt-mt-1">Tóm tắt thao tác quét QR và cào mã trực quan để bất kỳ khách hàng nào cũng tự kiểm tra thành công trong vài giây mà không cần tải app.</p>
+                        </div>
+                    </article>
+
+                    <article class="it-anatomy-item" data-part="5" tabindex="0">
+                        <span class="vt-step-num">5</span>
+                        <div>
+                            <h3 class="vt-step-title">Thông tin liên hệ chính thức</h3>
+                            <p class="vt-step-desc vt-mt-1">Hiển thị website <code>veritag.vn</code> và tổng đài hỗ trợ giúp khách xác minh nguồn gốc, bảo hành hoặc gửi khiếu nại khi gặp dấu hiệu bất thường.</p>
+                        </div>
+                    </article>
+
+                    <article class="it-anatomy-item" data-part="6" tabindex="0">
+                        <span class="vt-step-num">6</span>
+                        <div>
+                            <h3 class="vt-step-title">Mã số serial <code>VT...</code></h3>
+                            <p class="vt-step-desc vt-mt-1">Chuỗi định danh <code>VT0001000</code> gắn liền với số lô, tờ và thùng hàng, thuận tiện tra cứu nội bộ, kiểm kho hoặc khóa/thu hồi theo dải mã.</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- KHỐI 3: TEM IN THƯỜNG VS TEM QR ĐỘC BẢN -->
+        <section class="vt-section vt-section-ice">
+            <div class="vt-container it-contrast-grid">
+                <div>
+                    <span class="vt-kicker">CHỐNG SAO CHÉP HÀNG LOẠT</span>
+                    <h2 class="vt-title">Tem in thường dễ bị làm nhái. Tem có mã QR độc bản thì khác.</h2>
+                    <p class="vt-lead">
+                        Kẻ làm giả có thể chụp lại hoa văn hoặc một mã QR tĩnh để in ra hàng nghìn bản giống hệt nhau. Với VeriTag, mỗi con tem là một thực thể định danh riêng biệt được giám sát theo thời gian thực.
+                    </p>
+
+                    <ul class="it-checklist">
+                        <li>
+                            <span class="it-check-circle" aria-hidden="true">✓</span>
+                            <span>Mỗi tem 1 QR duy nhất — sinh ngẫu nhiên mật mã, không thể đoán chuỗi</span>
+                        </li>
+                        <li>
+                            <span class="it-check-circle" aria-hidden="true">✓</span>
+                            <span>Giới hạn lượt quét &amp; cảnh báo bất thường ngay khi có dấu hiệu nhân bản</span>
+                        </li>
+                        <li>
+                            <span class="it-check-circle" aria-hidden="true">✓</span>
+                            <span>Tích hợp bảo hành 3 bước &amp; tích điểm E-Voucher dùng 1 lần</span>
+                        </li>
+                        <li>
+                            <span class="it-check-circle" aria-hidden="true">✓</span>
+                            <span>Miễn phí thiết kế mẫu tem theo nhận diện thương hiệu doanh nghiệp</span>
+                        </li>
+                    </ul>
+
+                    <a href="/index.html#giai-phap-chong-gia" class="vt-btn vt-btn-primary">Xem giải pháp QR Code chống giả →</a>
+                </div>
+
+                <!-- THẺ ĐỒ HỌA TỐI MÀU ĐỐI CHIẾU 2 TRẠNG THÁI -->
+                <div class="it-dark-compare" aria-label="So sánh trực quan tem hoa văn thường và tem QR độc bản VeriTag">
+                    <div class="it-compare-panel is-bad">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                            <strong style="font-size:0.95rem; color:#fecaca;">Tem hoa văn thường / QR tĩnh</strong>
+                            <span style="font-size:0.72rem; font-weight:800; background:rgba(220,38,38,0.85); color:#fff; padding:3px 10px; border-radius:999px;">✕ Dễ sao chép hàng loạt</span>
+                        </div>
+                        <div class="it-clone-row">
+                            <div class="it-mini-chip-stamp">
+                                <div style="opacity:0.7; font-size:0.66rem;">Bản in #1</div>
+                                <div style="color:#fca5a5;">QR GIỐNG NHAU</div>
+                            </div>
+                            <div class="it-mini-chip-stamp">
+                                <div style="opacity:0.7; font-size:0.66rem;">Bản in #2 (Nhái)</div>
+                                <div style="color:#fca5a5;">QR GIỐNG NHAU</div>
+                            </div>
+                            <div class="it-mini-chip-stamp">
+                                <div style="opacity:0.7; font-size:0.66rem;">Bản in #999 (Nhái)</div>
+                                <div style="color:#fca5a5;">QR GIỐNG NHAU</div>
+                            </div>
+                        </div>
+                        <div style="font-size:0.8rem; color:#fee2e2; line-height:1.45;">
+                            1 mã in chung cho cả lô hàng: khi bị photo nhân bản, người mua quét vẫn mở cùng một trang web, doanh nghiệp hoàn toàn không nhận được cảnh báo.
+                        </div>
+                    </div>
+
+                    <div class="it-compare-panel is-good">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                            <strong style="font-size:0.95rem; color:#bbf7d0;">Tem QR độc bản VeriTag</strong>
+                            <span style="font-size:0.72rem; font-weight:800; background:#16a34a; color:#fff; padding:3px 10px; border-radius:999px;">✓ Khóa lặp &amp; cảnh báo ngay</span>
+                        </div>
+                        <div class="it-clone-row">
+                            <div class="it-mini-chip-stamp">
+                                <div style="opacity:0.75; font-size:0.66rem;">Sản phẩm #1</div>
+                                <div style="color:#86efac; font-family:Consolas,monospace;">VT0001001</div>
+                            </div>
+                            <div class="it-mini-chip-stamp">
+                                <div style="opacity:0.75; font-size:0.66rem;">Sản phẩm #2</div>
+                                <div style="color:#86efac; font-family:Consolas,monospace;">VT0001002</div>
+                            </div>
+                            <div class="it-mini-chip-stamp">
+                                <div style="opacity:0.75; font-size:0.66rem;">Sản phẩm #3</div>
+                                <div style="color:#86efac; font-family:Consolas,monospace;">VT0001003</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:rgba(15,23,42,0.45); border-radius:10px; padding:10px 12px; font-size:0.78rem; color:#dcfce7;">
+                            <span>🛡 Quét lặp từ nhiều thiết bị → <strong>Tự bật cảnh báo nghi ngờ</strong></span>
+                            <span style="color:#fde68a; font-weight:800;">PIN 6 số + Khóa 429</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KHỐI 4: QUY TRÌNH IN TEM TẠI VERITAG (4 BƯỚC NỐI NÉT ĐỨT) -->
+        <section class="vt-section">
+            <div class="vt-container">
+                <div class="vt-section-header">
+                    <span class="vt-kicker">TRIỂN KHAI NHANH GỌN</span>
+                    <h2 class="vt-title">Quy trình in tem tại VeriTag</h2>
+                    <p class="vt-lead">Từ tư vấn chọn chất liệu đến kích hoạt lô tem trên hệ thống chỉ trong 2 – 5 ngày làm việc.</p>
+                </div>
+
+                <div class="it-process-grid">
+                    <article class="it-process-card">
+                        <span class="it-process-num" aria-label="Bước 1">1</span>
+                        <span class="vt-step-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                            </svg>
+                        </span>
+                        <h3 class="vt-step-title">Tư vấn và chọn mẫu tem</h3>
+                        <p class="vt-step-desc">Chọn chất liệu tem vỡ, hologram, niêm phong, decal nhựa/giấy và kiểu dáng phù hợp bao bì.</p>
+                    </article>
+
+                    <article class="it-process-card">
+                        <span class="it-process-num" aria-label="Bước 2">2</span>
+                        <span class="vt-step-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <rect x="4" y="4" width="6" height="6" rx="1"></rect>
+                                <rect x="14" y="4" width="6" height="6" rx="1"></rect>
+                                <rect x="4" y="14" width="6" height="6" rx="1"></rect>
+                                <path d="M14 14h2v2h-2zM18 14h2v6h-6v-2"></path>
+                            </svg>
+                        </span>
+                        <h3 class="vt-step-title">Tạo và mã hóa QR điện tử</h3>
+                        <p class="vt-step-desc">Sinh bộ mã <code>VT...</code> độc bản kèm PIN 6 số băm bảo mật một chiều theo từng lô hàng.</p>
+                    </article>
+
+                    <article class="it-process-card">
+                        <span class="it-process-num" aria-label="Bước 3">3</span>
+                        <span class="vt-step-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M6 9V3h12v6"></path>
+                                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                                <rect x="6" y="14" width="12" height="7"></rect>
+                            </svg>
+                        </span>
+                        <h3 class="vt-step-title">In tem chuyên nghiệp</h3>
+                        <p class="vt-step-desc">In thành phẩm phủ cào giao tận nơi hoặc xuất file QR chuẩn gửi thẳng nhà in của bạn.</p>
+                    </article>
+
+                    <article class="it-process-card">
+                        <span class="it-process-num" aria-label="Bước 4">4</span>
+                        <span class="vt-step-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M3 7h11v10H3z"></path>
+                                <path d="M14 10h4l3 3v4h-7z"></path>
+                                <circle cx="7.5" cy="17.5" r="2"></circle>
+                                <circle cx="17.5" cy="17.5" r="2"></circle>
+                            </svg>
+                        </span>
+                        <h3 class="vt-step-title">Giao tem và hỗ trợ triển khai</h3>
+                        <p class="vt-step-desc">Bàn giao tem đúng quy cách, hướng dẫn dán và kích hoạt lô trực tiếp trên Cổng Đối tác.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- KHỐI 5: CÁC KIỂU TEM PHỔ BIẾN & DẢI CHẤT LIỆU IN -->
+        <section class="vt-section vt-section-ice">
+            <div class="vt-container">
+                <div class="vt-section-header">
+                    <span class="vt-kicker">MẪU MÃ ĐA DẠNG</span>
+                    <h2 class="vt-title">Các kiểu tem phổ biến</h2>
+                    <p class="vt-lead">Tùy chỉnh linh hoạt kích thước, hình dáng và lớp phủ cào phù hợp với mọi loại bao bì sản phẩm.</p>
+                </div>
+
+                <div class="vt-grid-4">
+                    <!-- 1. Tem vuông -->
+                    <article class="vt-card" style="padding:18px;">
+                        <div class="it-shape-stage">
+                            <div style="width:118px; height:118px; border-radius:12px; background:linear-gradient(145deg,#0b5ed7,#0a2558); color:#fff; padding:9px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; box-shadow:0 8px 20px rgba(10,37,88,0.22); border:1.5px solid #93c5fd;">
+                                <span style="font-size:0.58rem; font-weight:800; letter-spacing:0.05em;">VERITAG CHÍNH HÃNG</span>
+                                <div style="background:#fff; padding:4px; border-radius:6px;">
+                                    <canvas class="it-sample-qr" data-code="VT0001001" width="50" height="50" style="width:50px; height:50px; display:block;"></canvas>
+                                </div>
+                                <span style="width:100%; text-align:center; background:linear-gradient(90deg,#cbd5e1,#94a3b8); color:#0f172a; font-size:0.55rem; font-weight:800; padding:2px 4px; border-radius:4px;">CÀO LẤY PIN 6 SỐ</span>
+                            </div>
+                        </div>
+                        <h3 class="vt-step-title">Tem vuông</h3>
+                        <p class="vt-step-desc vt-mt-1">Hộp mỹ phẩm, thực phẩm chức năng, đồ công nghệ và phụ kiện cao cấp.</p>
+                    </article>
+
+                    <!-- 2. Tem ngang (Có QR) -->
+                    <article class="vt-card" style="padding:18px;">
+                        <div class="it-shape-stage">
+                            <div style="width:100%; max-width:196px; border-radius:11px; background:#fff; border:1.5px solid #0b5ed7; padding:9px 10px; box-shadow:0 8px 18px rgba(10,37,88,0.14);">
+                                <div style="font-size:0.56rem; font-weight:900; color:#0a2558; margin-bottom:6px; display:flex; justify-content:space-between;">
+                                    <span>VERITAG SEAL</span>
+                                    <span style="color:#0b5ed7;">VT0001002</span>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <canvas class="it-sample-qr" data-code="VT0001002" width="48" height="48" style="width:48px; height:48px; border:1px solid #e2eaf6; border-radius:4px; flex-shrink:0;"></canvas>
+                                    <div style="flex:1; min-width:0;">
+                                        <div style="font-size:0.55rem; color:#475569; margin-bottom:4px;">Quét QR &amp; cào mã</div>
+                                        <div style="background:linear-gradient(90deg,#cbd5e1,#94a3b8); color:#0f172a; font-size:0.56rem; font-weight:800; padding:4px 6px; border-radius:4px; text-align:center;">PIN ••• •••</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <h3 class="vt-step-title">Tem ngang (Có QR)</h3>
+                        <p class="vt-step-desc vt-mt-1">Dán chai lọ, dán nắp hộp niêm phong — kiểu tem thông dụng nhất thị trường.</p>
+                    </article>
+
+                    <!-- 3. Tem dọc -->
+                    <article class="vt-card" style="padding:18px;">
+                        <div class="it-shape-stage">
+                            <div style="width:76px; height:128px; border-radius:10px; background:linear-gradient(180deg,#0a2558 0%,#0b5ed7 100%); color:#fff; padding:8px 6px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; box-shadow:0 8px 20px rgba(10,37,88,0.22);">
+                                <span style="font-size:0.54rem; font-weight:800; letter-spacing:0.06em;">VERITAG</span>
+                                <div style="background:#fff; padding:3px; border-radius:5px;">
+                                    <canvas class="it-sample-qr" data-code="VT0001003" width="46" height="46" style="width:46px; height:46px; display:block;"></canvas>
+                                </div>
+                                <span style="background:#cbd5e1; color:#0f172a; font-size:0.5rem; font-weight:800; padding:2px 5px; border-radius:3px; width:100%; text-align:center;">CÀO PIN</span>
+                                <span style="font-size:0.48rem; font-family:Consolas,monospace; opacity:0.9;">VT0001003</span>
+                            </div>
+                        </div>
+                        <h3 class="vt-step-title">Tem dọc</h3>
+                        <p class="vt-step-desc vt-mt-1">Bao bì chai lọ bề mặt đứng dài, cổ chai mật ong, góc cạnh đứng.</p>
+                    </article>
+
+                    <!-- 4. Tem ngang (Không phủ cào) -->
+                    <article class="vt-card" style="padding:18px;">
+                        <div class="it-shape-stage">
+                            <div style="width:100%; max-width:196px; border-radius:11px; background:linear-gradient(135deg,#ffffff 0%,#eaf2ff 100%); border:1.5px solid #93c5fd; padding:9px 10px; box-shadow:0 8px 18px rgba(10,37,88,0.12);">
+                                <div style="display:flex; align-items:center; gap:9px;">
+                                    <canvas class="it-sample-qr" data-code="VT0001004" width="52" height="52" style="width:52px; height:52px; background:#fff; border:1px solid #cbdcf7; border-radius:5px; flex-shrink:0;"></canvas>
+                                    <div style="min-width:0;">
+                                        <span style="display:inline-block; font-size:0.52rem; font-weight:800; color:#15803d; background:#dcfce7; padding:2px 6px; border-radius:999px; margin-bottom:3px;">QUÉT NHANH</span>
+                                        <div style="font-size:0.62rem; font-weight:900; color:#0a2558;">VERITAG TRUY XUẤT</div>
+                                        <div style="font-size:0.52rem; color:#475569; margin-top:2px;">veritag.vn • VT0001004</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <h3 class="vt-step-title">Tem ngang (Không phủ cào)</h3>
+                        <p class="vt-step-desc vt-mt-1">Chiến dịch quét nhanh, truy xuất nguồn gốc công khai, tem tờ &amp; tem thùng.</p>
+                    </article>
+                </div>
+
+                <!-- DẢI CHẤT LIỆU IN -->
+                <div class="it-materials-bar" aria-label="Các chất liệu in tem hỗ trợ">
+                    <span class="it-materials-label">CHẤT LIỆU IN</span>
+                    <span class="it-material-chip">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.5-7 10-4-1.5-7-5.4-7-10V6l7-3z"></path><path d="M9.5 12l2 2 3.5-4"></path></svg>
+                        <span>Tem vỡ, tự hủy khi bóc</span>
+                    </span>
+                    <span class="it-material-chip">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15 9 22 9.5 16.5 14 18.2 21 12 17.3 5.8 21 7.5 14 2 9.5 9 9 12 2"></polygon></svg>
+                        <span>Hologram</span>
+                    </span>
+                    <span class="it-material-chip">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7l5.7 6.8a7.4 7.4 0 1 1-11.4 0L12 2.7z"></path></svg>
+                        <span>Decal giấy, decal nhựa chống nước</span>
+                    </span>
+                    <span class="it-material-chip">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"></rect><path d="M4 10h16"></path></svg>
+                        <span>Tem bạc, xi bạc bế theo hình</span>
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- KHỐI 6: DÁN TEM HAY IN THẲNG LÊN BAO BÌ + CTA CUỐI TRANG -->
+        <section class="vt-section">
+            <div class="vt-container">
+                <div class="vt-section-header">
+                    <span class="vt-kicker">PHƯƠNG ÁN TRIỂN KHAI</span>
+                    <h2 class="vt-title">In tem QR: dán tem hay in thẳng lên bao bì?</h2>
+                    <p class="vt-lead">VeriTag hỗ trợ linh hoạt cả hai phương án tùy quy mô sản xuất và thiết kế bao bì của doanh nghiệp.</p>
+                </div>
+
+                <div class="vt-grid-2">
+                    <article class="it-option-card is-primary">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <span class="vt-badge vt-badge-blue">Phổ biến nhất</span>
+                            <span class="vt-small vt-muted" style="font-weight:700;">Từ 100 tem trở lên</span>
+                        </div>
+                        <h3 style="margin:2px 0 0; font-size:1.2rem; color:#0a2558;">Dán tem QR rời</h3>
+                        <p class="vt-muted" style="margin:0; font-size:0.93rem;">
+                            Phù hợp đa số doanh nghiệp, dễ triển khai nhanh theo từng lô hàng mà không cần thay đổi bản in vỏ hộp hiện có.
+                        </p>
+                        <ul class="it-checklist" style="margin:8px 0 0;">
+                            <li><span class="it-check-circle" aria-hidden="true">✓</span><span>Hỗ trợ tem vỡ niêm phong nắp hộp &amp; lớp phủ cào PIN 6 số bảo mật 2 lớp</span></li>
+                            <li><span class="it-check-circle" aria-hidden="true">✓</span><span>Linh hoạt đặt số lượng nhỏ theo từng đợt (kể cả gói Mua lẻ từ 100 mã)</span></li>
+                            <li><span class="it-check-circle" aria-hidden="true">✓</span><span>Dễ kết hợp tem Tờ / tem Thùng để quản lý giao nhận chuỗi cung ứng</span></li>
+                        </ul>
+                    </article>
+
+                    <article class="it-option-card">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                            <span class="vt-badge vt-badge-green">Tối ưu sản lượng lớn</span>
+                            <span class="vt-small vt-muted" style="font-weight:700;">Xuất File QR chuẩn in</span>
+                        </div>
+                        <h3 style="margin:2px 0 0; font-size:1.2rem; color:#0a2558;">In trực tiếp lên bao bì</h3>
+                        <p class="vt-muted" style="margin:0; font-size:0.93rem;">
+                            Phù hợp dây chuyền sản xuất công nghiệp sản lượng lớn, in biến dữ liệu (VDP) trực tiếp lên vỏ hộp, nhãn chai hoặc màng co.
+                        </p>
+                        <ul class="it-checklist" style="margin:8px 0 0;">
+                            <li><span class="it-check-circle" aria-hidden="true">✓</span><span>Tiết kiệm tối đa nhân công và thời gian dán tem thủ công từng sản phẩm</span></li>
+                            <li><span class="it-check-circle" aria-hidden="true">✓</span><span>Tối ưu chi phí trên mỗi đơn vị khi in từ hàng chục nghìn sản phẩm/lô</span></li>
+                            <li><span class="it-check-circle" aria-hidden="true">✓</span><span>VeriTag xuất file QR mã hóa sẵn chuẩn kỹ thuật gửi nhà in của doanh nghiệp</span></li>
+                        </ul>
+                    </article>
+                </div>
+
+                <!-- CTA CUỐI TRANG -->
+                <div class="it-cta-banner">
+                    <div style="max-width:600px;">
+                        <h2 style="margin:0 0 8px; font-size:clamp(1.35rem, 2.5vw, 1.85rem); font-weight:900; color:#fff;">
+                            Sẵn sàng bảo vệ sản phẩm của bạn với tem QR độc bản VeriTag?
+                        </h2>
+                        <p style="margin:0; color:#dbeafe; font-size:0.96rem;">
+                            Tính ngay chi phí mua lẻ từ 100 mã hoặc chọn gói doanh nghiệp kèm thiết kế mẫu tem miễn phí.
+                        </p>
+                    </div>
+                    <div class="vt-cta-row">
+                        <a href="/bang-gia.html" class="vt-btn vt-btn-gold vt-btn-lg">Tính giá mua lẻ / Xem bảng giá</a>
+                        <a href="/login.html?tab=partner-register" class="vt-btn it-btn-white-outline vt-btn-lg">Đăng ký đối tác</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="vt-footer-mount"></div>
+
+    <script src="/vendor/qrcode.min.js"></script>
+    <script src="/js/common.js?v=intem"></script>
+    <script>
+        (() => {
+            "use strict";
+            VeriTag.initShell("in-tem");
+
+            const liveCode = "VT6P2Q7V5D";
+            const liveUrl = window.location.origin + "/s/" + liveCode;
+
+            const codeLabel = document.getElementById("hero-live-code");
+            const liveLink = document.getElementById("hero-live-link");
+            if (codeLabel) codeLabel.textContent = liveCode;
+            if (liveLink) liveLink.href = "/s/" + encodeURIComponent(liveCode);
+
+            // Render QR thật trên Hero & hình cấu tạo tem (chuẩn UTF-8 qua common.js)
+            const heroLiveCanvas = document.getElementById("hero-live-qr");
+            if (heroLiveCanvas) {
+                try {
+                    VeriTag.renderQrToCanvas(heroLiveCanvas, liveUrl, 220, "#0A2558", "#FFFFFF");
+                } catch {}
+            }
+
+            const heroMiniCanvas = document.getElementById("hero-stamp-mini-qr");
+            if (heroMiniCanvas) {
+                try {
+                    VeriTag.renderQrToCanvas(heroMiniCanvas, "https://veritag.vn/s/VT0001000", 140, "#0A2558", "#FFFFFF");
+                } catch {}
+            }
+
+            const anatomyQrCanvas = document.getElementById("anatomy-left-qr");
+            if (anatomyQrCanvas) {
+                try {
+                    VeriTag.renderQrToCanvas(anatomyQrCanvas, "https://veritag.vn/s/VT0001000", 220, "#0A2558", "#FFFFFF");
+                } catch {}
+            }
+
+            document.querySelectorAll(".it-sample-qr").forEach((canvas) => {
+                const sampleCode = canvas.dataset.code || "VT0001000";
+                try {
+                    VeriTag.renderQrToCanvas(canvas, "https://veritag.vn/s/" + sampleCode, 120, "#0A2558", "#FFFFFF");
+                } catch {}
+            });
+
+            // Tương tác highlight 6 chấm số trên tem & 6 thẻ giải thích
+            const hotspots = Array.from(document.querySelectorAll(".it-hotspot[data-part]"));
+            const zones = Array.from(document.querySelectorAll(".it-stamp-zone[data-zone]"));
+            const items = Array.from(document.querySelectorAll(".it-anatomy-item[data-part]"));
+
+            function setActivePart(partId) {
+                hotspots.forEach((b) => b.classList.toggle("is-active", b.dataset.part === partId));
+                zones.forEach((z) => z.classList.toggle("is-active", z.dataset.zone === partId));
+                items.forEach((it) => it.classList.toggle("is-active", it.dataset.part === partId));
+            }
+
+            hotspots.forEach((btn) => {
+                const id = btn.dataset.part;
+                btn.addEventListener("mouseenter", () => setActivePart(id));
+                btn.addEventListener("focus", () => setActivePart(id));
+                btn.addEventListener("click", () => {
+                    setActivePart(id);
+                    const targetCard = items.find((it) => it.dataset.part === id);
+                    if (targetCard && window.innerWidth <= 820) {
+                        targetCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                    }
+                });
+            });
+
+            items.forEach((card) => {
+                const id = card.dataset.part;
+                card.addEventListener("mouseenter", () => setActivePart(id));
+                card.addEventListener("focus", () => setActivePart(id));
+                card.addEventListener("click", () => setActivePart(id));
+            });
+
+            setActivePart("1");
+        })();
+    </script>
 </body>
 </html>
