@@ -1,0 +1,19 @@
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+
+## Secrets & local overrides
+appsettings.Production.json
+appsettings.Local.json
+*.secrets.json
+
+## OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

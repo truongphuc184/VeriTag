@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriTag — Tem xác thực điện tử &amp; Truy xuất nguồn gốc</title>
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+    <header class="vt-header">
+        <div class="vt-container">
+            <h1>VeriTag</h1>
+            <p class="vt-subtitle">Hệ thống tem xác thực điện tử &amp; truy xuất nguồn gốc sản phẩm</p>
+        </div>
+    </header>
+
+    <main class="vt-container">
+        <section class="vt-card">
+            <h2>Trạng thái hệ thống</h2>
+            <p id="system-status">Đang tải thông tin từ máy chủ...</p>
+            <div id="stats-grid" class="vt-stats-grid"></div>
+        </section>
+
+        <section class="vt-card">
+            <h2>10 Mã tem kịch bản Demo</h2>
+            <div class="vt-table-wrap">
+                <table class="vt-table">
+                    <thead>
+                        <tr>
+                            <th>Mã tem</th>
+                            <th>Sản phẩm</th>
+                            <th>Số lô</th>
+                            <th>Trạng thái</th>
+                            <th>Lượt quét</th>
+                            <th>Kịch bản</th>
+                        </tr>
+                    </thead>
+                    <tbody id="demo-tags-body"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="/js/app.js" defer></script>
+</body>
+</html>
