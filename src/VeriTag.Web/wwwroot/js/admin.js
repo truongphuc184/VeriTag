@@ -300,6 +300,26 @@
                 }));
             }
 
+            if (b.trangThai === "CHO_THAM_DINH" && b.soTemDaSinh === 0) {
+                actions.appendChild(VeriTag.el("button", {
+                    type: "button",
+                    class: "vt-btn vt-btn-outline vt-btn-sm",
+                    text: "Từ chối lô",
+                    onClick: async () => {
+                        const lyDo = window.prompt("Nhập lý do từ chối lô " + b.soLo + " (sẽ hoàn lại hạn mức tạm giữ):");
+                        if (!lyDo || !lyDo.trim()) return;
+                        const r = await VeriTag.apiFetch("/api/admin/batches/" + b.id + "/reject", {
+                            method: "POST",
+                            body: { lyDo: lyDo.trim() }
+                        });
+                        if (r.ok) {
+                            VeriTag.toast(r.data.message, "warning");
+                            renderBatches();
+                        }
+                    }
+                }));
+            }
+
             if (b.trangThai === "DA_DUYET") {
                 actions.appendChild(VeriTag.el("button", {
                     type: "button",
@@ -350,7 +370,10 @@
                         text: "Hạn mức DN: còn " + Number(b.soMaConLai || 0).toLocaleString("vi-VN") + " / " + Number(b.hanMucMaQr || 0).toLocaleString("vi-VN")
                     })
                 ]),
-                VeriTag.el("td", {}, [VeriTag.el("span", { class: b.trangThai === "THU_HOI" ? "vt-badge vt-badge-red" : "vt-badge vt-badge-blue", text: b.trangThai })]),
+                VeriTag.el("td", {}, [VeriTag.el("span", {
+                    class: b.trangThai === "THU_HOI" ? "vt-badge vt-badge-red" : (b.trangThai === "TU_CHOI" ? "vt-badge vt-badge-amber" : "vt-badge vt-badge-blue"),
+                    text: b.trangThai
+                })]),
                 VeriTag.el("td", {}, [actions])
             ]));
         }
@@ -846,6 +869,7 @@
         } else {
             for (const inv of items) {
                 const isPaid = inv.trangThaiThanhToan === "DA_THANH_TOAN";
+                const isCancelled = inv.trangThaiThanhToan === "DA_HUY";
                 const actions = [
                     VeriTag.el("a", {
                         href: "/hoa-don.html?ma=" + encodeURIComponent(inv.maHoaDon),
@@ -870,6 +894,23 @@
                             }
                         }
                     }));
+                    actions.push(VeriTag.el("button", {
+                        type: "button",
+                        class: "vt-btn vt-btn-danger vt-btn-sm",
+                        text: "Hủy đơn",
+                        onClick: async () => {
+                            const lyDo = window.prompt("Nhập lý do hủy đơn " + inv.maHoaDon + " (tùy chọn):");
+                            if (lyDo === null) return;
+                            const r = await VeriTag.apiFetch("/api/billing/orders/" + encodeURIComponent(inv.maHoaDon) + "/cancel", {
+                                method: "POST",
+                                body: { lyDo: lyDo.trim() || null }
+                            });
+                            if (r.ok) {
+                                VeriTag.toast(r.data.message, "warning");
+                                renderInvoices();
+                            }
+                        }
+                    }));
                 }
 
                 tbody.appendChild(VeriTag.el("tr", {}, [
@@ -888,8 +929,8 @@
                     VeriTag.el("td", { text: VeriTag.formatMoney(inv.tongThanhToan) }),
                     VeriTag.el("td", {}, [
                         VeriTag.el("span", {
-                            class: "vt-badge " + (isPaid ? "vt-badge-green" : "vt-badge-amber"),
-                            text: isPaid ? "Đã xuất HĐ GTGT" : "Chờ thanh toán"
+                            class: "vt-badge " + (isPaid ? "vt-badge-green" : (isCancelled ? "vt-badge-red" : "vt-badge-amber")),
+                            text: isPaid ? "Đã xuất HĐ GTGT" : (isCancelled ? "Đã hủy" : "Chờ thanh toán")
                         })
                     ]),
                     VeriTag.el("td", { text: VeriTag.formatDateTime(inv.ngayXuatHoaDon || inv.ngayTao) }),

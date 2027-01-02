@@ -1,0 +1,180 @@
+@startuml cd_01_class_diagram
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 150
+skinparam linetype polyline
+skinparam nodesep 18
+skinparam ranksep 26
+
+class TaiKhoan {
+  +Id : int
+  +Email : string
+  +VaiTro : string
+  +BatMfa : bool
+}
+class DoiTac {
+  +Id : int
+  +TenDonVi : string
+  +LoaiDoiTac : string
+  +MaSoThue : string
+  +GoiDichVu : string
+  +HanMucMaQr : int
+  +SoMaDaDung : int
+  +DaDuyet : bool
+}
+class HoaDonDichVu {
+  +Id : int
+  +MaHoaDon : string
+  +SoHoaDon : string
+  +TongThanhToan : decimal
+  +DaXuatHoaDon : bool
+}
+class SanPham {
+  +Id : int
+  +MaVachEan13 : string
+  +TenSanPham : string
+  +SoThangBaoHanh : int
+  +DiemThuong : int
+}
+class LoSanPham {
+  +Id : int
+  +SoLo : string
+  +NgaySanXuat : DateOnly
+  +HanSuDung : DateOnly
+  +TrangThai : string
+}
+class DonViDongGoi {
+  +Id : int
+  +MaDongGoi : string
+  +LoaiDongGoi : string
+  +ChaId : int?
+}
+class TemXacThuc {
+  +Id : int
+  +MaTem : string
+  +SoSeriTrongLo : int
+  +PinHash : string
+  +TrangThai : string
+  +SoLuotQuet : int
+}
+class PhieuGiaoNhan {
+  +Id : int
+  +MaPhieu : string
+  +TrangThai : string
+}
+class ChiTietGiaoNhan {
+  +Id : int
+  +TrangThai : string
+}
+class NhatKyHanhTrinh {
+  +Id : long
+  +HanhDong : string
+  +NhanXacThuc : string
+}
+class LichSuQuet {
+  +Id : long
+  +IpHash : string
+  +DeviceHash : string
+  +ViDoLamTron : decimal?
+}
+class KhoaDoMaPin {
+  +Id : long
+  +SoLanSai : int
+  +BiKhoaDen : DateTime?
+}
+class CanhBaoGianLan {
+  +Id : long
+  +LoaiCanhBao : string
+  +MucDo : string
+  +TrangThai : string
+}
+class LenhKhoaMoMa {
+  +Id : int
+  +HanhDong : string
+  +LyDo : string
+}
+class AuditLog {
+  +Id : long
+  +HanhDong : string
+  +DoiTuong : string
+  +IpHash : string
+}
+class BaoHanhDienTu {
+  +Id : int
+  +HoTenKhach : string?
+  +SdtChe : string?
+  +NgayHetHan : DateTime
+}
+class YeuCauBaoHanh {
+  +Id : int
+  +MaYeuCau : string
+  +TrangThai : string
+}
+class DonDatMuaChuyenTiep {
+  +Id : int
+  +MaDon : string
+  +Sdt4SoCuoi : string
+  +TrangThai : string
+}
+class PhanAnhKhieuNai {
+  +Id : int
+  +MaTicket : string
+  +LoaiPhanAnh : string
+}
+class ViDiemKhachHang {
+  +TaiKhoanId : int
+  +DiemHienCo : int
+  +TongDiemDaNhan : int
+}
+class LichSuTichDiem {
+  +Id : long
+  +LoaiGiaoDich : string
+  +SoDiem : int
+}
+class QuaTangVoucher {
+  +Id : int
+  +TenQua : string
+  +DiemCanDoi : int
+  +TonKho : int
+}
+class EvoucherKhachHang {
+  +Id : int
+  +MaVoucher : string
+  +TrangThai : string
+}
+
+TaiKhoan "1" -- "0..1" DoiTac
+TaiKhoan "1" -- "0..1" ViDiemKhachHang
+TaiKhoan "1" -- "0..*" HoaDonDichVu
+TaiKhoan "1" -- "0..*" AuditLog
+TaiKhoan "1" -- "0..*" LichSuTichDiem
+TaiKhoan "1" -- "0..*" EvoucherKhachHang
+QuaTangVoucher "1" -- "0..*" EvoucherKhachHang
+DoiTac "1" -- "0..*" SanPham
+DoiTac "1" -- "0..*" HoaDonDichVu
+DoiTac "1" -- "0..*" PhieuGiaoNhan
+DoiTac "1" -- "0..*" DonDatMuaChuyenTiep
+SanPham "1" -- "0..*" LoSanPham
+SanPham "1" -- "0..*" DonDatMuaChuyenTiep
+LoSanPham "1" *-- "1..*" TemXacThuc
+LoSanPham "1" *-- "0..*" DonViDongGoi
+DonViDongGoi "0..1" o-- "0..*" DonViDongGoi : ChaId
+DonViDongGoi "0..1" o-- "0..*" TemXacThuc
+PhieuGiaoNhan "1" *-- "1..*" ChiTietGiaoNhan
+TemXacThuc "1" -- "0..*" ChiTietGiaoNhan
+TemXacThuc "1" -- "0..*" NhatKyHanhTrinh
+TemXacThuc "1" -- "0..*" LichSuQuet
+TemXacThuc "1" -- "0..*" KhoaDoMaPin
+TemXacThuc "1" -- "0..*" CanhBaoGianLan
+TemXacThuc "1" -- "0..*" LenhKhoaMoMa
+TemXacThuc "1" -- "0..1" BaoHanhDienTu
+TemXacThuc "1" -- "0..*" PhanAnhKhieuNai
+TemXacThuc "1" -- "0..*" LichSuTichDiem
+BaoHanhDienTu "1" *-- "0..*" YeuCauBaoHanh
+@enduml

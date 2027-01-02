@@ -822,6 +822,7 @@
         } else {
             for (const inv of items) {
                 const isPaid = inv.trangThaiThanhToan === "DA_THANH_TOAN";
+                const isCancelled = inv.trangThaiThanhToan === "DA_HUY";
                 const actions = [
                     VeriTag.el("a", {
                         href: "/hoa-don.html?ma=" + encodeURIComponent(inv.maHoaDon),
@@ -849,6 +850,23 @@
                             }
                         }
                     }));
+                    actions.push(VeriTag.el("button", {
+                        type: "button",
+                        class: "vt-btn vt-btn-danger vt-btn-sm",
+                        text: "Hủy đơn",
+                        onClick: async () => {
+                            const lyDo = window.prompt("Nhập lý do hủy đơn " + inv.maHoaDon + " (tùy chọn):");
+                            if (lyDo === null) return;
+                            const r = await VeriTag.apiFetch("/api/billing/orders/" + encodeURIComponent(inv.maHoaDon) + "/cancel", {
+                                method: "POST",
+                                body: { lyDo: lyDo.trim() || null }
+                            });
+                            if (r.ok) {
+                                VeriTag.toast(r.data.message, "warning");
+                                renderInvoices();
+                            }
+                        }
+                    }));
                 }
 
                 tbody.appendChild(VeriTag.el("tr", {}, [
@@ -863,8 +881,8 @@
                     VeriTag.el("td", { text: VeriTag.formatMoney(inv.tongThanhToan) }),
                     VeriTag.el("td", {}, [
                         VeriTag.el("span", {
-                            class: "vt-badge " + (isPaid ? "vt-badge-green" : "vt-badge-amber"),
-                            text: isPaid ? "Đã xuất HĐ GTGT" : "Chờ thanh toán"
+                            class: "vt-badge " + (isPaid ? "vt-badge-green" : (isCancelled ? "vt-badge-red" : "vt-badge-amber")),
+                            text: isPaid ? "Đã xuất HĐ GTGT" : (isCancelled ? "Đã hủy" : "Chờ thanh toán")
                         })
                     ]),
                     VeriTag.el("td", { text: VeriTag.formatDateTime(inv.ngayXuatHoaDon || inv.ngayTao) }),

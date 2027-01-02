@@ -51,7 +51,7 @@
 | Số | Mã tem | Mã bí mật | Trạng thái | Lượt quét | Ghi chú câu chuyện |
 |---|---|---|---|---|---|
 | #1 | `VTKZD2GQJ9` | `913 396` | `DA_BAN` | 2 | **★ Đã bán tại Đại lý Tâm An, đã quét 2 lần qua đủ 4 cấp (Sơn Lâm → Phương Nam → Sao Việt → Tâm An).** |
-| #2 | `VTGS54747P` | `425 249` | `DA_BAN` | 2 | **★ Đã bán tại Đại lý Tâm An, đã quét 1 lần hợp lệ.** |
+| #2 | `VTGS54747P` | `425 249` | `DA_BAN` | 1 | **★ Đã bán tại Đại lý Tâm An, đã quét 1 lần hợp lệ.** |
 | #3 | `VT6P2Q7V5D` | `332 613` | `DA_BAN` | 0 | **★ Đã bán tại Đại lý Tâm An, chưa ai quét (dùng thử quét lần đầu & dán chai demo).** |
 | #4 | `VTPVCJA3ZM` | `841 425` | `BINH_THUONG` | 0 | **★ Quản trị viên đã tra cứu & xác minh nội bộ (ghi AUDIT_LOG, 0 lượt quét khách).** |
 | #5 | `VTXH9YGMKD` | `678 960` | `BINH_THUONG` | 0 | Hàng chuẩn sẵn sàng quét lần đầu |

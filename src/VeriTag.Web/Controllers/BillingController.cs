@@ -274,6 +274,84 @@ public sealed class BillingController : ControllerBase
         });
     }
 
+    [HttpPost("orders/{maHoaDon}/cancel")]
+    [AllowAnonymous]
+    public async Task<IActionResult> CancelOrderAsync(
+        string maHoaDon,
+        [FromBody] CancelInvoiceOrderRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var code = maHoaDon.Trim().ToUpperInvariant();
+        var userId = User.GetUserId();
+        var role = User.GetUserRole();
+        var isAdmin = string.Equals(role, "ADMIN", StringComparison.OrdinalIgnoreCase);
+
+        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
+        var invoice = await _db.HoaDonDichVus
+            .FirstOrDefaultAsync(h => h.MaHoaDon == code, cancellationToken);
+
+        if (invoice is null)
+        {
+            return NotFound(new { message = "Không tìm thấy đơn hàng / hóa đơn này." });
+        }
+
+        if (invoice.TaiKhoanId is not null)
+        {
+            if (!isAdmin && userId != invoice.TaiKhoanId)
+            {
+                return Forbid();
+            }
+        }
+        else if (!isAdmin)
+        {
+            var confirmEmail = (request?.EmailXacNhan ?? string.Empty).Trim().ToLowerInvariant();
+            if (string.IsNullOrEmpty(confirmEmail) || confirmEmail != invoice.EmailNhanHoaDon)
+            {
+                return Forbid();
+            }
+        }
+
+        if (invoice.TrangThaiThanhToan == "DA_THANH_TOAN")
+        {
+            return Conflict(new { message = "Đơn hàng đã thanh toán và phát hành hóa đơn GTGT, không thể hủy." });
+        }
+
+        if (invoice.TrangThaiThanhToan == "DA_HUY")
+        {
+            return Ok(new
+            {
+                message = "Đơn hàng này đã được hủy trước đó.",
+                invoice = MapInvoiceDto(invoice, includeFullContact: true)
+            });
+        }
+
+        invoice.TrangThaiThanhToan = "DA_HUY";
+        var lyDo = request?.LyDo?.Trim();
+        if (!string.IsNullOrWhiteSpace(lyDo))
+        {
+            var prefix = string.IsNullOrWhiteSpace(invoice.GhiChu) ? "" : invoice.GhiChu + " | ";
+            var combined = (prefix + "Hủy đơn: " + lyDo).Trim();
+            invoice.GhiChu = combined.Length > 500 ? combined[..500] : combined;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _auditService.WriteAsync(
+            userId, role ?? "KHACH_VANG_LAI", "CANCEL_SERVICE_ORDER", "HOA_DON_DICH_VU", invoice.MaHoaDon,
+            _privacyService.HashIp(HttpContext.GetClientIp()),
+            $"Hủy đơn mua gói {invoice.MaHoaDon} ({invoice.GoiDichVu}, {invoice.SoLuongMa:N0} mã).{(string.IsNullOrWhiteSpace(lyDo) ? "" : " Lý do: " + lyDo)}",
+            cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+
+        return Ok(new
+        {
+            message = $"Đã hủy đơn {invoice.MaHoaDon}.",
+            invoice = MapInvoiceDto(invoice, includeFullContact: true)
+        });
+    }
+
     [HttpGet("invoices/{maHoaDon}")]
     [AllowAnonymous]
     public async Task<IActionResult> GetInvoiceAsync(string maHoaDon, CancellationToken cancellationToken)

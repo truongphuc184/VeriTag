@@ -1,0 +1,81 @@
+@startuml ad_01_xac_thuc_tem
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 120
+skinparam defaultFontSize 11
+
+|Người tiêu dùng|
+start
+:Quét QR hoặc mở /s/{maTem};
+
+|PublicVerificationService|
+:Chuẩn hóa mã, băm ip_hash & device_hash\nLàm tròn GPS 2 chữ số (~1,1 km);
+
+|SQL Server (VeriTagDb)|
+:Truy vấn TEM_XAC_THUC theo ma_tem;
+
+|PublicVerificationService|
+if (Mã tem tồn tại?) then ([Không])
+  :Trả KHONG_TON_TAI;
+  |Người tiêu dùng|
+  :Hiển thị cảnh báo đỏ\n(Nghi ngờ hàng giả);
+  stop
+else ([Có])
+  |SQL Server (VeriTagDb)|
+  :Transaction: tăng so_luot_quet\nLưu LICH_SU_QUET & đếm device_hash;
+  |PublicVerificationService|
+  if (BI_KHOA hoặc THU_HOI?) then ([Có])
+    :Trả cảnh báo đỏ BI_KHOA / THU_HOI;
+    |Người tiêu dùng|
+    :Dừng xác thực, khuyến cáo không dùng;
+    stop
+  else ([Đang hoạt động])
+    |PublicVerificationService|
+    if (Quét lặp >= 2 thiết bị\nhoặc >= 3 lượt?) then ([Có])
+      |SQL Server (VeriTagDb)|
+      :Tạo CANH_BAO_GIAN_LAN (NHAN_BAN_TEM);
+      |PublicVerificationService|
+      :Phân loại NGHI_NGO_QUET_LAP;
+    else ([Lần đầu])
+      |PublicVerificationService|
+      :Phân loại CHINH_HANG_LAN_DAU;
+    endif
+  endif
+endif
+
+|Người tiêu dùng|
+:Xem thông số SP & điểm bán cùng tỉnh;\nCào lớp phủ và nhập PIN 6 số;
+
+|PublicVerificationService|
+:Kiểm tra KHOA_DO_MA_PIN (24h);
+if (Đang bị khóa?) then ([Có])
+  :Trả HTTP 429 Too Many Requests;
+  |Người tiêu dùng|
+  :Thông báo tạm khóa nhập PIN 24h;
+  stop
+else ([Không])
+  |PublicVerificationService|
+  :Băm PBKDF2 + FixedTimeEquals();
+  if (PIN khớp?) then ([Sai])
+    |SQL Server (VeriTagDb)|
+    :Tăng so_lan_sai; nếu > 5: khóa 24h\n& tạo cảnh báo DO_MA_PIN;
+    |Người tiêu dùng|
+    :Nhận HTTP 400 (số lần còn lại) / 429;
+    stop
+  else ([Đúng])
+    |SQL Server (VeriTagDb)|
+    :Reset đếm sai, đọc NHAT_KY_HANH_TRINH\n& BAO_HANH_DIEN_TU;
+    |PublicVerificationService|
+    :Cấp verificationToken (15p) & trả Timeline 4 cấp;
+    |Người tiêu dùng|
+    :Xem hành trình, bảo hành hoặc tích điểm;
+    stop
+  endif
+endif
+@enduml

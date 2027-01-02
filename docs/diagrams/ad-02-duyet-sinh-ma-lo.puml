@@ -1,0 +1,52 @@
+@startuml ad_02_duyet_sinh_ma_lo
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 118
+skinparam defaultFontSize 11
+
+|Doanh nghiệp SX|
+start
+:Khai báo SP (EAN-13, thông số)\n& tạo lô (so_lo, NSX/HSD, Thùng/Tờ);
+
+|API (Partner & Admin)|
+:Tạo LO_SAN_PHAM (CHO_THAM_DINH)\n& phả hệ DON_VI_DONG_GOI;
+
+|SQL Server (VeriTagDb)|
+:Ghi NHAT_KY_HANH_TRINH\n(DOANH_NGHIEP_TU_KHAI);
+
+|Quản trị viên (ADMIN)|
+:Thẩm định hồ sơ lô hàng;
+if (Hồ sơ hợp lệ?) then ([Không])
+  :Từ chối lô & nhập lý do;
+  |SQL Server (VeriTagDb)|
+  :Cập nhật TU_CHOI & ghi AUDIT_LOG;
+  stop
+else ([Hợp lệ])
+  |Quản trị viên (ADMIN)|
+  :Bấm "Duyệt & Sinh QR + PIN";
+  |API (Partner & Admin)|
+  :Sinh N mã VT... & PIN 6 số\n(RandomNumberGenerator + PBKDF2);
+  |SQL Server (VeriTagDb)|
+  :Transaction: lưu TEM_XAC_THUC\n(pin_salt + pin_hash), DA_DUYET & AUDIT_LOG;
+  |Quản trị viên (ADMIN)|
+  :Nhận bản rõ PIN 1 LẦN DUY NHẤT\nXuất CSV / In bộ tem QR A4;
+  if (Hành động tiếp theo?) then ([Kích hoạt])
+    :Bấm "Kích hoạt lô";
+    |SQL Server (VeriTagDb)|
+    :Lô -> DA_KICH_HOAT; Tem -> BINH_THUONG\nGhi HE_THONG_XAC_NHAN & AUDIT_LOG;
+    stop
+  else ([Thu hồi khẩn cấp])
+    |Quản trị viên (ADMIN)|
+    :Bấm "Thu hồi lô" + nhập lý do;
+    |SQL Server (VeriTagDb)|
+    :Lô & toàn bộ tem -> THU_HOI\nGhi LENH_KHOA_MO_MA & AUDIT_LOG;
+    stop
+  endif
+endif
+@enduml

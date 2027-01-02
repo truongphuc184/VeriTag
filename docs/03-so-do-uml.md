@@ -1,203 +1,128 @@
-# 03. Bộ Sơ đồ UML hệ thống VeriTag (PlantUML)
+# 03. Bộ Sơ đồ Phân tích & Thiết kế OOAD + DFD — Hệ thống VeriTag
 
-Tài liệu chứa mã nguồn **PlantUML** chuẩn khớp trực tiếp với các luồng xử lý đã cài đặt trong mã nguồn VeriTag.
-
----
-
-## 1. Sơ đồ Use Case tổng quát
-
-```plantuml
-@startuml VeriTag_UseCase
-left to right direction
-skinparam packageStyle rectangle
-
-actor "Khách vãng lai" as Guest
-actor "Khách hàng\n(KHACH_HANG)" as Customer
-actor "Đối tác chuỗi cung ứng\n(DOI_TAC)" as Partner
-actor "Quản trị viên\n(ADMIN)" as Admin
-
-Customer -|> Guest
-
-rectangle "Hệ thống VeriTag" {
-  usecase "Quét QR tem VT...\n& Tra mã vạch EAN" as UC_Scan
-  usecase "Xác thực PIN 6 số\n& Xem hành trình" as UC_Pin
-  usecase "Kích hoạt & Tra cứu\nbảo hành 3 bước" as UC_Warranty
-  usecase "Đặt mua chuyển đơn\n& Gửi khiếu nại" as UC_OrderComp
-  usecase "Tạo mã QR &\nXem Demo 3 tình huống" as UC_Tools
-
-  usecase "Tích điểm từ tem\n(chống cộng kép)" as UC_Points
-  usecase "Đổi quà & Nhận\nE-Voucher QR 1 lần" as UC_Redeem
-
-  usecase "Khai báo SP & Lô\nThùng/Tờ (DNSX)" as UC_Batch
-  usecase "Giao nhận đa cấp\n(Xác nhận / Sai lệch / Trả lại)" as UC_Handover
-  usecase "Bán POS & Quét\nE-Voucher 1 lần" as UC_PosVoucher
-  usecase "Xử lý đơn chuyển tiếp\n& Cập nhật bảo hành" as UC_PartnerOps
-
-  usecase "Duyệt đối tác &\nQuyền bán chính hãng" as UC_ApprovePartner
-  usecase "Duyệt lô, Sinh mã QR+PIN 1 lần\nKích hoạt / Thu hồi lô" as UC_ApproveBatch
-  usecase "Tra cứu nội bộ (không tăng lượt)\n& Khóa/Mở 1..1.000 mã" as UC_AdminLookup
-  usecase "Xử lý Cảnh báo, Khiếu nại,\nQuà tặng & Audit Log" as UC_AdminGov
-}
-
-Guest --> UC_Scan
-Guest --> UC_Pin
-Guest --> UC_Warranty
-Guest --> UC_OrderComp
-Guest --> UC_Tools
-
-Customer --> UC_Points
-Customer --> UC_Redeem
-
-Partner --> UC_Batch
-Partner --> UC_Handover
-Partner --> UC_PosVoucher
-Partner --> UC_PartnerOps
-
-Admin --> UC_ApprovePartner
-Admin --> UC_ApproveBatch
-Admin --> UC_AdminLookup
-Admin --> UC_AdminGov
-@enduml
-```
+Tài liệu tổng hợp trọn bộ **15 sơ đồ phân tích thiết kế hướng đối tượng (UML/OOAD) và luồng dữ liệu (DFD)** bám sát 100% mã nguồn trong `src/VeriTag.Web/` và 23 bảng SQL Server trong `database/init-schema.sql`. Toàn bộ mã nguồn PlantUML (`.puml`) và ảnh PNG độ phân giải cao (nền trắng, đen trắng chuẩn in báo cáo A4) được lưu tại thư mục [`docs/diagrams/`](diagrams/).
 
 ---
 
-## 2. Activity Diagram — Quét QR & Nhập mã bí mật PIN 6 số
+## 1. Sơ đồ Use Case (4 sơ đồ)
 
-```plantuml
-@startuml VeriTag_Activity_Scan_Pin
-start
-:Người dùng quét QR hoặc mở /s/{maTem};
-:Gọi GET /api/public/scan/{maTem};
+### 1.1. Sơ đồ Use Case tổng quát (`uc-00-tong-quat`)
+![Sơ đồ Use Case tổng quát VeriTag](diagrams/uc-00-tong-quat.png)
 
-if (Mã tem tồn tại trong TEM_XAC_THUC?) then (Không)
-  :Trả trạng thái KHONG_TON_TAI (cảnh báo đỏ);
-  stop
-else (Có)
-  :Mở Transaction SQL;
-  :Tăng so_luot_quet, lưu LICH_SU_QUET\n(ip_hash, device_hash, GPS làm tròn 2 chữ số);
-  if (Tem bị BI_KHOA hoặc THU_HOI?) then (Có)
-    :Hiển thị cảnh báo đỏ BI_KHOA / THU_HOI;
-    stop
-  else (Đang hoạt động)
-    if (Lượt quét == 1?) then (Có)
-      :Hiển thị thẻ xanh CHINH_HANG_LAN_DAU;
-    else (Lượt >= 2)
-      :Đếm số device_hash khác nhau;
-      :Tạo CANH_BAO_GIAN_LAN (NHAN_BAN_TEM) nếu vượt ngưỡng;
-      :Hiển thị cảnh báo NGHI_NGO_QUET_LAP;
-    endif
-  endif
-endif
+*Mã nguồn:* [`uc-00-tong-quat.puml`](diagrams/uc-00-tong-quat.puml)
 
-:Người dùng cào lớp phủ và nhập PIN 6 số;
-:Gọi POST /api/public/scan/{maTem}/verify-pin;
+Sơ đồ khái quát toàn bộ phạm vi chức năng của hệ thống VeriTag với 4 nhóm tác nhân phân bố cân đối hai bên: Khách vãng lai, Khách hàng (`KHACH_HANG` kế thừa Khách vãng lai), Đối tác chuỗi cung ứng (`DOI_TAC`) và Quản trị viên (`ADMIN`). Không có vai trò Cán bộ; mọi thao tác mua gói, phát hành tem, xác thực và kiểm toán đều quy chuẩn về 3 nhóm đăng nhập + khách vãng lai.
 
-if (KHOA_DO_MA_PIN đang khóa IP + tem này?) then (Có)
-  :Trả HTTP 429 Too Many Requests;
-  stop
-else (Không)
-  :Băm PIN với pin_salt + pepper và so khớp\nbằng CryptographicOperations.FixedTimeEquals;
-  if (PIN khớp?) then (Không)
-    :Tăng so_lan_sai trong cửa sổ 24h;
-    if (so_lan_sai > 5?) then (Có)
-      :Khóa 24h + sinh cảnh báo DO_MA_PIN;
-      :Trả HTTP 429 Too Many Requests;
-      stop
-    else (<= 5)
-      :Trả HTTP 400 (kèm số lần còn lại);
-      stop
-    endif
-  else (Đúng)
-    :Reset bộ đếm sai;
-    :Cập nhật so_lan_xac_thuc_pin & lan_xac_thuc_pin_dau_luc;
-    :Cấp verificationToken (hiệu lực 15 phút);
-    :Hiển thị Timeline hành trình, Lịch sử quét & Bảo hành;
-    stop
-  endif
-endif
-@enduml
-```
+### 1.2. Phân rã Use Case nhóm Khách vãng lai & Khách hàng (`uc-01-khach-hang`)
+![Sơ đồ Use Case Khách hàng](diagrams/uc-01-khach-hang.png)
+
+*Mã nguồn:* [`uc-01-khach-hang.puml`](diagrams/uc-01-khach-hang.puml)
+
+Phân rã chi tiết luồng người tiêu dùng gồm quét QR tem `VT...` / mã vạch EAN-13, xác thực PIN 6 số lớp cào (`<<include>>` băm kiểm tra & chống dò mã HTTP 429), phát sinh cảnh báo nghi ngờ khi quét lặp (`<<extend>>`), kích hoạt & theo dõi bảo hành 3 bước, đặt mua chuyển đơn, gửi khiếu nại, tích điểm chống cộng kép và đổi E-Voucher QR dùng 1 lần (`VTV...`).
+
+### 1.3. Phân rã Use Case nhóm Đối tác chuỗi cung ứng (`uc-02-doi-tac`)
+![Sơ đồ Use Case Đối tác chuỗi cung ứng](diagrams/uc-02-doi-tac.png)
+
+*Mã nguồn:* [`uc-02-doi-tac.puml`](diagrams/uc-02-doi-tac.puml)
+
+Phân rã chức năng theo 3 loại đối tác (`DOANH_NGHIEP_SX`, `NHA_PHAN_PHOI`, `DAI_LY_BAN_LE`): mua gói/mua lẻ mã QR & xuất hóa đơn GTGT, khai báo sản phẩm và lô đóng gói Thùng/Tờ theo hạn mức mã QR, giao nhận đa cấp (Xác nhận / Báo sai lệch / Trả lại), bán hàng POS, quét xác thực E-Voucher 1 lần và xử lý đơn đặt mua / bảo hành 3 bước.
+
+### 1.4. Phân rã Use Case nhóm Quản trị viên (`uc-03-admin`)
+![Sơ đồ Use Case Quản trị viên](diagrams/uc-03-admin.png)
+
+*Mã nguồn:* [`uc-03-admin.puml`](diagrams/uc-03-admin.puml)
+
+Phân rã nhóm quyền trung tâm của Quản trị viên: duyệt hồ sơ đối tác & quyền bán chính hãng, thẩm định lô (duyệt sinh mã QR + PIN trả bản rõ 1 lần, từ chối hoàn hạn mức, kích hoạt, thu hồi khẩn cấp), tra cứu nội bộ không tăng lượt quét, khóa/mở hàng loạt 1..1.000 mã, quản trị hóa đơn dịch vụ, quà tặng, cảnh báo gian lận, khiếu nại và nhật ký kiểm toán `AUDIT_LOG`.
 
 ---
 
-## 3. Sequence Diagram — Đổi điểm & Quét E-Voucher QR dùng 1 lần
+## 2. Sơ đồ Hoạt động — Activity Diagram có Swimlane (4 sơ đồ)
 
-```plantuml
-@startuml VeriTag_Sequence_EVoucher
-actor "Khách hàng" as C
-participant "customer.html" as UI_C
-participant "CustomerController" as API_C
-database "SQL Server\n(VeriTagDb)" as DB
-actor "Đại lý bán lẻ" as P
-participant "partner.html" as UI_P
-participant "PartnerController" as API_P
+### 2.1. Luồng Quét QR, Xác thực PIN 6 số & Cảnh báo gian lận (`ad-01-xac-thuc-tem`)
+![Activity Diagram xác thực tem](diagrams/ad-01-xac-thuc-tem.png)
 
-C -> UI_C : Bấm "Đổi ngay" quà tặng
-UI_C -> API_C : POST /api/customer/rewards/{id}/redeem (JWT)
-API_C -> DB : BEGIN TRANSACTION (Serializable)
-API_C -> DB : Kiểm tra ton_kho > 0 & diem_hien_co >= diem_can_doi
-API_C -> DB : Trừ ton_kho, trừ diem_hien_co,\nghi LICH_SU_TICH_DIEM (DOI_QUA)
-API_C -> DB : INSERT EVOUCHER_KHACH_HANG (ma_voucher = VTV..., CHUA_DUNG)
-API_C -> DB : COMMIT & ghi AUDIT_LOG
-API_C --> UI_C : 200 OK { maVoucher, diemConLai }
-UI_C --> C : Vẽ mã QR E-Voucher VTV... trong ví
+*Mã nguồn:* [`ad-01-xac-thuc-tem.puml`](diagrams/ad-01-xac-thuc-tem.puml)
 
-== Tại quầy đại lý chính hãng ==
-C -> P : Đưa mã QR E-Voucher VTV...
-P -> UI_P : Quét QR hoặc nhập mã VTV...
-UI_P -> API_P : POST /api/partner/vouchers/redeem (JWT DOI_TAC)
-API_P -> DB : BEGIN TRANSACTION (Serializable)
-API_P -> DB : SELECT EVOUCHER_KHACH_HANG WHERE ma_voucher = VTV...
-alt Trạng thái == CHUA_DUNG và còn hạn
-  API_P -> DB : UPDATE trang_thai = 'DA_DUNG', dai_ly_xac_nhan_id, thoi_gian_su_dung
-  API_P -> DB : COMMIT & ghi AUDIT_LOG
-  API_P --> UI_P : 200 OK (Áp dụng thành công)
-else Trạng thái == DA_DUNG (quét lại lần 2)
-  API_P -> DB : ROLLBACK
-  API_P --> UI_P : 409 Conflict (E-Voucher đã sử dụng trước đó)
-end
-@enduml
-```
+Mô tả quy trình xác thực 2 lớp giữa Người tiêu dùng, `PublicController / PublicVerificationService` và SQL Server: ghi `LICH_SU_QUET` (băm `ip_hash`, `device_hash`, làm tròn GPS ~1,1 km), phân loại chính hãng/nghi ngờ lặp, so khớp PIN constant-time bằng `PinHashService` và tự động khóa tạm 24 giờ (`429`) khi nhập sai vượt quá 5 lần.
+
+### 2.2. Luồng Duyệt lô, Sinh mã QR + PIN 1 lần & Kích hoạt/Thu hồi (`ad-02-duyet-sinh-ma-lo`)
+![Activity Diagram duyệt lô và sinh mã](diagrams/ad-02-duyet-sinh-ma-lo.png)
+
+*Mã nguồn:* [`ad-02-duyet-sinh-ma-lo.puml`](diagrams/ad-02-duyet-sinh-ma-lo.puml)
+
+Trình bày trọn chu trình từ lúc Doanh nghiệp khai báo lô Thùng/Tờ (kiểm tra hạn mức mã QR) đến lúc Quản trị viên thẩm định: nếu duyệt, hệ thống sinh mã `VT...` + PIN 6 số, chỉ lưu salt+hash, trừ hạn mức trong Transaction `Serializable` và trả bản rõ PIN 1 lần duy nhất để xuất CSV/in A4; sau đó kích hoạt lưu hành hoặc thu hồi khẩn cấp khi có sự cố.
+
+### 2.3. Luồng Giao nhận đa cấp Thùng / Tờ / Tem (`ad-03-giao-nhan-da-cap`)
+![Activity Diagram giao nhận đa cấp](diagrams/ad-03-giao-nhan-da-cap.png)
+
+*Mã nguồn:* [`ad-03-giao-nhan-da-cap.puml`](diagrams/ad-03-giao-nhan-da-cap.puml)
+
+Mô tả quy trình bàn giao hàng hóa qua các cấp (DNSX → NPP → Đại lý): bên giao chọn Thùng/Tờ/Tem thuộc quyền sở hữu để lập phiếu `CHO_XAC_NHAN`, bên nhận phản hồi theo 3 nhánh **Xác nhận** (chuyển chủ sở hữu + ghi mốc `DOI_TAC_CHUOI_XAC_NHAN`), **Báo sai lệch** (sinh `CANH_BAO_GIAN_LAN`) hoặc **Trả lại**.
+
+### 2.4. Luồng Tích điểm, Đổi E-Voucher 1 lần & Quét tại POS (`ad-04-tich-diem-voucher`)
+![Activity Diagram tích điểm và E-Voucher](diagrams/ad-04-tich-diem-voucher.png)
+
+*Mã nguồn:* [`ad-04-tich-diem-voucher.puml`](diagrams/ad-04-tich-diem-voucher.puml)
+
+Biểu diễn vòng khép kín của chương trình khách hàng thân thiết: cộng điểm sau xác thực tem (chặn cộng kép bằng filtered unique index), đổi quà trừ điểm + tồn kho sinh mã E-Voucher `VTV...` trong 1 Transaction, và Đại lý quét tiêu thụ duy nhất 1 lần tại quầy POS (lần 2 trả `409 Conflict`).
 
 ---
 
-## 4. Sequence Diagram — Giao nhận đa cấp (Thùng / Tờ / Tem)
+## 3. Sơ đồ Tuần tự — Sequence Diagram (3 sơ đồ)
 
-```plantuml
-@startuml VeriTag_Sequence_Handover
-actor "Bên giao\n(DNSX / NPP)" as Sender
-actor "Bên nhận\n(NPP / Đại lý)" as Receiver
-participant "PartnerController" as API
-database "SQL Server\n(VeriTagDb)" as DB
+### 3.1. Tuần tự Quét QR & Xác thực mã PIN 6 số (`sd-01-xac-thuc-pin`)
+![Sequence Diagram xác thực PIN](diagrams/sd-01-xac-thuc-pin.png)
 
-Sender -> API : POST /api/partner/handovers\n{ benNhanId, maDongGois, maTems }
-API -> DB : Kiểm tra quyền sở hữu hiện tại\n(don_vi_hien_tai_id == benGiaoId)
-API -> DB : BEGIN TRANSACTION
-API -> DB : INSERT PHIEU_GIAO_NHAN (CHO_XAC_NHAN)\n+ CHI_TIET_GIAO_NHAN
-API -> DB : INSERT NHAT_KY_HANH_TRINH (XUAT_KHO_CHUYEN_GIAO)
-API -> DB : COMMIT
-API --> Sender : 201 Created { maPhieu }
+*Mã nguồn:* [`sd-01-xac-thuc-pin.puml`](diagrams/sd-01-xac-thuc-pin.puml)
 
-Receiver -> API : PATCH /api/partner/handovers/{id}/respond\n{ hanhDong: XAC_NHAN | SAI_LECH | TRA_LAI }
-API -> DB : Kiểm tra ben_nhan_id == caller.doiTacId\n& trang_thai == CHO_XAC_NHAN
-API -> DB : BEGIN TRANSACTION (Serializable)
+Khớp chính xác các lớp trong `src/VeriTag.Web/`: `PublicController`, `PublicVerificationService`, `PinThrottleService`, `PinHashService`, `TokenService` và `VeriTagDbContext`, thể hiện rõ các nhánh `alt` cho tem bị khóa/thu hồi, sai PIN quá 5 lần (`429`), và xác thực PIN hợp lệ cấp `verificationToken` (15 phút).
 
-alt hanhDong == XAC_NHAN
-  API -> DB : UPDATE PHIEU/CHI_TIET -> DA_NHAN
-  API -> DB : Chuyển don_vi_hien_tai_id = ben_nhan_id\ncho Thùng, Tờ con và toàn bộ Tem thuộc thùng
-  API -> DB : INSERT NHAT_KY_HANH_TRINH (DOI_TAC_CHUOI_XAC_NHAN)
-else hanhDong == SAI_LECH
-  API -> DB : UPDATE PHIEU/CHI_TIET -> SAI_LECH
-  API -> DB : INSERT CANH_BAO_GIAN_LAN (SAI_LECH_GIAO_NHAN)
-  API -> DB : INSERT NHAT_KY_HANH_TRINH (DOI_TAC_CHUOI_XAC_NHAN)
-else hanhDong == TRA_LAI
-  API -> DB : UPDATE PHIEU/CHI_TIET -> TRA_LAI
-  API -> DB : Hoàn trả don_vi_hien_tai_id = ben_giao_id
-  API -> DB : INSERT NHAT_KY_HANH_TRINH (DOI_TAC_CHUOI_XAC_NHAN)
-end
+### 3.2. Tuần tự Bảo hành điện tử 3 bước (`sd-02-bao-hanh-3-buoc`)
+![Sequence Diagram bảo hành 3 bước](diagrams/sd-02-bao-hanh-3-buoc.png)
 
-API -> DB : COMMIT
-API --> Receiver : 200 OK { trangThai, soTemCapNhat }
-@enduml
-```
+*Mã nguồn:* [`sd-02-bao-hanh-3-buoc.puml`](diagrams/sd-02-bao-hanh-3-buoc.puml)
+
+Mô tả tương tác kích hoạt bảo hành điện tử (`POST /api/public/warranty/activate` chống kích hoạt kép bằng `UNIQUE(tem_id)` + mã hóa & che SĐT), gửi phiếu yêu cầu `BH-XXXX` và quy trình Đối tác cập nhật tiến độ 3 bước (`YEU_CAU` → `DANG_XU_LY` → `HOAN_THANH`).
+
+### 3.3. Tuần tự Quét & Tiêu thụ E-Voucher QR 1 lần tại POS (`sd-03-pos-evoucher`)
+![Sequence Diagram POS E-Voucher](diagrams/sd-03-pos-evoucher.png)
+
+*Mã nguồn:* [`sd-03-pos-evoucher.puml`](diagrams/sd-03-pos-evoucher.puml)
+
+Trình bày chi tiết luồng đổi điểm sinh `VTV...` ở `CustomerController` và xác thực tiêu thụ tại `PartnerController.RedeemVoucherAsync` bên trong Transaction `Serializable`, bảo đảm mỗi mã E-Voucher chỉ dùng thành công duy nhất 1 lần và ghi nhật ký `AUDIT_LOG`.
+
+---
+
+## 4. Sơ đồ Lớp & Dữ liệu (2 sơ đồ)
+
+### 4.1. Sơ đồ Lớp thực thể (`cd-01-class-diagram`)
+![Sơ đồ Lớp thực thể VeriTag](diagrams/cd-01-class-diagram.png)
+
+*Mã nguồn:* [`cd-01-class-diagram.puml`](diagrams/cd-01-class-diagram.puml)
+
+Biểu diễn đầy đủ 23 lớp thực thể C# trong `src/VeriTag.Web/Entities/` (bao gồm `DoiTac` với `HanMucMaQr`, `SoMaDaDung` và `HoaDonDichVu`) cùng các quan hệ kết hợp, hợp thành và tự tham chiếu phân cấp `DonViDongGoi.ChaId`.
+
+### 4.2. Sơ đồ ERD mức vật lý (`erd-01-database`)
+![Sơ đồ ERD mức vật lý VeriTagDb](diagrams/erd-01-database.png)
+
+*Mã nguồn:* [`erd-01-database.puml`](diagrams/erd-01-database.puml) *(xem mô tả chi tiết 23 bảng tại [`docs/02-thiet-ke-csdl-erd.md`](02-thiet-ke-csdl-erd.md))*
+
+Khớp 100% với `database/init-schema.sql`, thể hiện đủ 23 bảng, PK/FK/UQ, filtered unique index chống cộng điểm kép và 2 trigger bất biến `THROW 50001`.
+
+---
+
+## 5. Sơ đồ Luồng dữ liệu — DFD (2 sơ đồ)
+
+### 5.1. DFD mức 0 — Ngữ cảnh hệ thống (`dfd-00-ngu-canh`)
+![DFD mức 0 ngữ cảnh hệ thống VeriTag](diagrams/dfd-00-ngu-canh.png)
+
+*Mã nguồn:* [`dfd-00-ngu-canh.puml`](diagrams/dfd-00-ngu-canh.puml)
+
+Khái quát luồng dữ liệu vào/ra giữa trung tâm xử lý **0. Hệ thống VeriTag** với 4 thực thể ngoài (Khách vãng lai / Khách hàng, Đối tác chuỗi cung ứng, Quản trị viên và API Open Food Facts dùng tra cứu tham khảo mã vạch 1D).
+
+### 5.2. DFD mức 1 — Phân rã tiến trình & Kho dữ liệu (`dfd-01-muc-1`)
+![DFD mức 1 phân rã tiến trình](diagrams/dfd-01-muc-1.png)
+
+*Mã nguồn:* [`dfd-01-muc-1.puml`](diagrams/dfd-01-muc-1.puml)
+
+Phân rã hệ thống thành các tiến trình nghiệp vụ chính (Quản trị định danh & gói dịch vụ, Phát hành & kích hoạt tem, Giao nhận & POS, Xác thực QR/PIN & chống giả, Bảo hành 3 bước & Khiếu nại, Tích điểm & E-Voucher) kết nối trực tiếp tới các kho dữ liệu (`D1`–`D6`).

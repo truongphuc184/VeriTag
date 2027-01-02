@@ -578,6 +578,58 @@ public sealed class AdminController : ControllerBase
         });
     }
 
+    [HttpPost("batches/{id:int}/reject")]
+    public async Task<IActionResult> RejectBatchAsync(
+        int id,
+        [FromBody] BatchRecallRequest request,
+        CancellationToken cancellationToken)
+    {
+        var adminId = User.GetUserId()!.Value;
+        var lyDo = request.LyDo.Trim();
+
+        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
+        var batch = await _db.LoSanPhams
+            .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+
+        if (batch is null)
+        {
+            return NotFound(new { message = "Không tìm thấy lô sản phẩm." });
+        }
+
+        if (batch.TrangThai != "CHO_THAM_DINH")
+        {
+            return BadRequest(new { message = $"Chỉ có thể từ chối lô đang chờ thẩm định (hiện tại: {batch.TrangThai})." });
+        }
+
+        var existingTags = await _db.TemXacThucs.CountAsync(t => t.LoId == batch.Id, cancellationToken);
+        if (existingTags > 0)
+        {
+            return Conflict(new { message = $"Lô {batch.SoLo} đã được phát hành {existingTags} tem, không thể từ chối." });
+        }
+
+        batch.TrangThai = "TU_CHOI";
+        var note = $"[Từ chối] {lyDo}";
+        batch.GhiChu = note.Length > 500 ? note[..500] : note;
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+
+        await _auditService.WriteAsync(
+            adminId, "ADMIN", "REJECT_BATCH", "LO_SAN_PHAM", batch.SoLo,
+            _privacyService.HashIp(HttpContext.GetClientIp()),
+            $"Từ chối lô {batch.SoLo} ({batch.SoLuongTem:N0} tem), giải phóng hạn mức mã QR tạm giữ. Lý do: {lyDo}",
+            cancellationToken);
+
+        return Ok(new
+        {
+            message = $"Đã từ chối lô {batch.SoLo} và giải phóng {batch.SoLuongTem:N0} mã QR tạm giữ.",
+            batch.Id,
+            batch.SoLo,
+            batch.TrangThai
+        });
+    }
+
     [HttpGet("stamps/lookup/{ma}")]
     public async Task<IActionResult> LookupStampOrPackageAsync(string ma, CancellationToken cancellationToken)
     {

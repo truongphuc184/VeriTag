@@ -1,0 +1,65 @@
+@startuml sd_02_bao_hanh_3_buoc
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 135
+skinparam defaultFontSize 11
+
+actor "Khách hàng" as Cust
+participant "scan.html /\ncustomer.html" as UI
+participant "PublicController" as PubCtrl
+participant "TokenService &\nPrivacyService" as Sec
+database "VeriTagDbContext\n(SQL Server)" as DB
+actor "Đại lý /\nĐiểm BH" as Partner
+participant "PartnerController" as PartCtrl
+
+== Kích hoạt bảo hành điện tử (chống kích hoạt kép) ==
+
+Cust -> UI : 1. Nhập họ tên & SĐT bấm "Kích hoạt bảo hành"
+activate UI
+UI -> PubCtrl : 2. POST /api/public/warranty/activate (verificationToken)
+activate PubCtrl
+PubCtrl -> Sec : 3. ValidateVerificationToken(token)
+Sec --> PubCtrl : (temId, maTem)
+PubCtrl -> DB : 4. Tx (Serializable): kiểm tra BAO_HANH_DIEN_TU (tem_id UNIQUE)
+activate DB
+alt Đã kích hoạt trước đó (HoTenKhach != null hoặc SQL 2601/2627)
+  DB --> PubCtrl : Đã tồn tại chủ sở hữu bảo hành
+  PubCtrl --> UI : 409 Conflict (Chống kích hoạt kép)
+else Chưa có người mua
+  PubCtrl -> Sec : 5. EncryptPhone(AES-256-GCM) & MaskPhone("090****099")
+  PubCtrl -> DB : 6. INSERT/UPDATE BAO_HANH_DIEN_TU & COMMIT
+  DB --> PubCtrl : warranty
+  PubCtrl --> UI : 200 OK { baoHanhId, sdtChe, ngayHetHan }
+end
+deactivate DB
+deactivate PubCtrl
+
+== Yêu cầu & cập nhật tiến độ bảo hành 3 bước ==
+
+Cust -> UI : 7. Gửi yêu cầu sửa chữa (moTaLoi, diemBaoHanh)
+UI -> PubCtrl : 8. POST /api/public/warranty-claims
+activate PubCtrl
+PubCtrl -> DB : 9. Kiểm tra còn hạn -> INSERT YEU_CAU_BAO_HANH (BH-XXXX, YEU_CAU)
+PubCtrl --> UI : 201 Created { maYeuCau, buocHienTai: 1 }
+deactivate PubCtrl
+deactivate UI
+
+Partner -> PartCtrl : 10. PATCH /api/partner/warranty-claims/{id}/status (DANG_XU_LY — Bước 2)
+activate PartCtrl
+PartCtrl -> DB : UPDATE YEU_CAU_BAO_HANH -> DANG_XU_LY
+PartCtrl --> Partner : 200 OK (Bước 2: Đang xử lý)
+Partner -> PartCtrl : 11. PATCH .../status (HOAN_THANH — Bước 3)
+PartCtrl -> DB : UPDATE YEU_CAU_BAO_HANH -> HOAN_THANH
+PartCtrl --> Partner : 200 OK (Bước 3: Hoàn thành)
+deactivate PartCtrl
+
+Cust -> UI : 12. Tra mã BH-XXXX (GET /api/public/warranty-claims/BH-XXXX)
+UI -> PubCtrl : Lấy tiến độ 3 bước (YEU_CAU -> DANG_XU_LY -> HOAN_THANH)
+PubCtrl --> UI : 200 OK (Hiển thị thanh tiến độ 3 bước)
+@enduml

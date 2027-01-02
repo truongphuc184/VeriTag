@@ -1,0 +1,63 @@
+@startuml uc_02_doi_tac
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 140
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 14
+skinparam ranksep 38
+
+actor "Doanh nghiệp SX\n(DOANH_NGHIEP_SX)" as Mfr
+actor "Nhà phân phối\n(NHA_PHAN_PHOI)" as Dist
+actor "Đại lý bán lẻ\n(DAI_LY_BAN_LE)" as Dealer
+
+rectangle "Phân hệ Đối tác Chuỗi Cung Ứng — VeriTag" {
+  usecase "Quản lý sản phẩm chi tiết\n(EAN-13, chứng nhận, mẹo thật/giả)" as P_Prod
+  usecase "Khai báo lô sản phẩm &\nĐóng gói Thùng / Tờ" as P_Batch
+  usecase "Tạo phiếu giao nhận đa cấp\n(Thùng / Tờ / Tem đang sở hữu)" as P_CreateHO
+  usecase "Phản hồi phiếu giao đến\n--\nExtension points:\n• Xác nhận / Sai lệch / Trả lại" as P_RespHO
+  usecase "Xác nhận nhận hàng &\nChuyển quyền sở hữu" as P_AccHO
+  usecase "Báo sai lệch số lượng &\nSinh cảnh báo gian lận" as P_MisHO
+  usecase "Trả hàng ngược về bên giao" as P_RetHO
+  usecase "Bán hàng POS tại quầy\n(tùy chọn kích hoạt BH)" as P_Pos
+  usecase "Quét xác nhận E-Voucher\nVTV... dùng 1 lần" as P_Voucher
+  usecase "Xử lý đơn đặt mua chuyển tiếp\n& Cập nhật bảo hành 3 bước" as P_OrderWar
+  usecase "Mua gói / Mua lẻ MUA_LE &\nXem/In Hóa đơn GTGT" as P_Bill
+  usecase "Ghi mốc hành trình bất biến\n(NHAT_KY_HANH_TRINH)" as P_Journey
+  usecase "Kiểm tra phiên JWT &\nTrạng thái da_duyet = 1" as P_Auth
+}
+
+Mfr -- P_Prod
+Mfr -- P_Batch
+Mfr -- P_CreateHO
+Mfr -- P_Bill
+
+Dist -- P_CreateHO
+Dist -- P_RespHO
+Dist -- P_Bill
+
+Dealer -- P_RespHO
+Dealer -- P_Pos
+Dealer -- P_Voucher
+Dealer -- P_OrderWar
+Dealer -- P_Bill
+
+P_AccHO ..> P_RespHO : <<extend>>\n[Hàng đủ, đúng]
+P_MisHO ..> P_RespHO : <<extend>>\n[Thiếu/sai mã]
+P_RetHO ..> P_RespHO : <<extend>>\n[Trả lại thùng]
+
+P_Batch ..> P_Journey : <<include>>
+P_CreateHO ..> P_Journey : <<include>>
+P_AccHO ..> P_Journey : <<include>>
+P_Pos ..> P_Journey : <<include>>
+
+P_CreateHO ..> P_Auth : <<include>>
+P_RespHO ..> P_Auth : <<include>>
+P_Voucher ..> P_Auth : <<include>>
+@enduml

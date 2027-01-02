@@ -1,0 +1,57 @@
+@startuml uc_01_khach_hang
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 140
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 14
+skinparam ranksep 40
+
+actor "Khách vãng lai" as Guest
+actor "Khách hàng\n(KHACH_HANG)" as Customer
+Customer -|> Guest
+
+rectangle "Phân hệ Khách vãng lai & Khách hàng — VeriTag" {
+  usecase "Quét QR / Nhập mã VT...\n--\nExtension points:\n• Xác thực lớp 2\n• Cảnh báo nghi ngờ" as UC_Scan
+  usecase "Tra mã vạch EAN-13/8\n(chỉ tham khảo)" as UC_Ean
+  usecase "Xác thực PIN 6 số\n(chống dò HTTP 429)" as UC_Pin
+  usecase "Cảnh báo nghi ngờ giả &\nTạo CANH_BAO_GIAN_LAN" as UC_Alert
+  usecase "Ghi lịch sử quét\n(ip_hash, device_hash, GPS ~1km)" as UC_LogScan
+  usecase "Kích hoạt bảo hành điện tử\n(chống kích hoạt kép)" as UC_ActWar
+  usecase "Gửi & Tra tiến độ\nbảo hành 3 bước" as UC_TrackWar
+  usecase "Tìm điểm bán cùng tỉnh &\nĐặt mua chuyển đơn" as UC_Order
+  usecase "Gửi khiếu nại kèm ảnh &\nTra cứu ticket TK-..." as UC_Comp
+  usecase "Cộng điểm thưởng\n(chống cộng kép)" as UC_Points
+  usecase "Đổi điểm nhận quà &\nSinh E-Voucher VTV... 1 lần" as UC_Redeem
+  usecase "Xem ví điểm, lịch sử quét\n& Ví E-Voucher cá nhân" as UC_Profile
+  usecase "Đăng nhập / Đăng ký\ntài khoản Khách hàng" as UC_Auth
+}
+
+actor "Open Food Facts\nAPI" as OFF <<actor>>
+
+Guest -- UC_Scan
+Guest -- UC_Ean
+Guest -- UC_Order
+Guest -- UC_Comp
+Guest -- UC_TrackWar
+Guest -- UC_Auth
+UC_Ean -- OFF
+
+Customer -- UC_Points
+Customer -- UC_Redeem
+Customer -- UC_Profile
+
+UC_Scan ..> UC_LogScan : <<include>>
+UC_Pin ..> UC_Scan : <<extend>>\n[Cào lớp phủ]
+UC_Alert ..> UC_Scan : <<extend>>\n[Quét lặp / Khóa / Thu hồi]
+UC_ActWar ..> UC_Pin : <<extend>>\n[PIN đúng & chưa BH]
+UC_Points ..> UC_Pin : <<extend>>\n[Đã đăng nhập]
+UC_Points ..> UC_Auth : <<include>>
+UC_Redeem ..> UC_Auth : <<include>>
+@enduml

@@ -1,0 +1,58 @@
+@startuml uc_00_tong_quat
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+skinparam dpi 150
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 12
+skinparam ranksep 38
+
+actor "Khách vãng lai" as Guest
+actor "Khách hàng\n(KHACH_HANG)" as Customer
+Customer -|> Guest
+
+rectangle "Hệ thống Tem Xác Thực Điện Tử & Truy Xuất Nguồn Gốc VeriTag" {
+  usecase "Quét QR tem VT... &\nTra mã vạch EAN" as UC_Scan
+  usecase "Xác thực PIN 6 số &\nXem hành trình 4 cấp" as UC_Pin
+  usecase "Kích hoạt & Tra cứu\nbảo hành điện tử 3 bước" as UC_Warranty
+  usecase "Đặt mua chuyển đơn &\nGửi phản ánh khiếu nại" as UC_Order
+  usecase "Tích điểm thưởng &\nĐổi E-Voucher QR 1 lần" as UC_Loyalty
+  usecase "Tạo mã QR UTF-8 &\nMua gói xuất HĐ GTGT" as UC_Billing
+
+  usecase "Quản lý sản phẩm &\nKhai báo lô Thùng/Tờ" as UC_Batch
+  usecase "Giao nhận đa cấp\n(Xác nhận/Sai lệch/Trả lại)" as UC_Handover
+  usecase "Bán POS, Quét E-Voucher 1 lần\n& Xử lý đơn / Bảo hành" as UC_Pos
+  usecase "Duyệt đối tác &\nQuản lý hóa đơn GTGT" as UC_PartnerGov
+  usecase "Thẩm định lô, Sinh QR+PIN 1 lần\nKích hoạt / Thu hồi lô" as UC_ApproveBatch
+  usecase "Tra cứu nội bộ (0 lượt quét),\nKhóa 1..1.000 mã & Audit Log" as UC_AdminOps
+}
+
+actor "Đối tác chuỗi cung ứng\n(DOI_TAC)" as Partner
+actor "Quản trị viên\n(ADMIN)" as Admin
+
+Guest -- UC_Scan
+Guest -- UC_Pin
+Guest -- UC_Warranty
+Guest -- UC_Order
+Guest -- UC_Billing
+Customer -- UC_Loyalty
+
+UC_Scan -[hidden]- UC_Batch
+UC_Pin -[hidden]- UC_Handover
+UC_Warranty -[hidden]- UC_Pos
+UC_Order -[hidden]- UC_PartnerGov
+UC_Loyalty -[hidden]- UC_ApproveBatch
+UC_Billing -[hidden]- UC_AdminOps
+
+UC_Batch -- Partner
+UC_Handover -- Partner
+UC_Pos -- Partner
+UC_PartnerGov -- Admin
+UC_ApproveBatch -- Admin
+UC_AdminOps -- Admin
+@enduml

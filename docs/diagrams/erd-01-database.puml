@@ -1,0 +1,225 @@
+@startuml erd_01_database
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 160
+hide circle
+skinparam linetype polyline
+skinparam nodesep 12
+skinparam ranksep 18
+skinparam classFontSize 10.5
+skinparam classAttributeFontSize 9
+
+entity "TAI_KHOAN" as TK {
+  *id : INT <<PK>>
+  --
+  *email <<UQ>>
+  *vai_tro : NVARCHAR(20)
+  *bat_mfa : BIT
+}
+entity "DOI_TAC" as DT {
+  *id : INT <<PK>>
+  --
+  *tai_khoan_id <<FK,UQ>>
+  *ma_so_thue <<UQ>>
+  *loai_doi_tac
+  *goi_dich_vu
+  *han_muc_ma_qr : INT
+  *so_ma_da_dung : INT
+}
+entity "HOA_DON_DICH_VU" as HDDV {
+  *id : INT <<PK>>
+  --
+  *ma_hoa_don <<UQ>>
+  tai_khoan_id <<FK>>
+  doi_tac_id <<FK>>
+  *tong_thanh_toan
+}
+entity "VI_DIEM_KHACH_HANG" as VI {
+  *tai_khoan_id <<PK,FK>>
+  --
+  *diem_hien_co : INT
+}
+entity "LICH_SU_TICH_DIEM" as LSTD {
+  *id : BIGINT <<PK>>
+  --
+  *tai_khoan_id <<FK>>
+  tem_id <<FK>>
+  *loai_giao_dich
+}
+entity "QUA_TANG_VOUCHER" as QTV {
+  *id : INT <<PK>>
+  --
+  *diem_can_doi : INT
+  *ton_kho : INT
+}
+entity "EVOUCHER_KHACH_HANG" as EV {
+  *id : INT <<PK>>
+  --
+  *ma_voucher <<UQ>>
+  *tai_khoan_id <<FK>>
+  *qua_tang_id <<FK>>
+  dai_ly_xac_nhan_id <<FK>>
+}
+entity "SAN_PHAM" as SP {
+  *id : INT <<PK>>
+  --
+  *doanh_nghiep_id <<FK>>
+  *ma_vach_ean13 <<UQ>>
+  *so_thang_bao_hanh
+  so_cong_bo
+}
+entity "LO_SAN_PHAM" as LO {
+  *id : INT <<PK>>
+  --
+  *san_pham_id <<FK>>
+  *doanh_nghiep_id <<FK>>
+  *so_lo <<UQ>>
+  *trang_thai
+}
+entity "DON_VI_DONG_GOI" as DG {
+  *id : INT <<PK>>
+  --
+  *lo_id <<FK>>
+  *ma_dong_goi <<UQ>>
+  cha_id <<FK>>
+  don_vi_hien_tai_id <<FK>>
+}
+entity "TEM_XAC_THUC" as TEM {
+  *id : INT <<PK>>
+  --
+  *ma_tem <<UQ>>
+  *lo_id <<FK>>
+  dong_goi_id <<FK>>
+  *pin_salt / *pin_hash
+  *trang_thai / *so_luot_quet
+}
+entity "PHIEU_GIAO_NHAN" as PGN {
+  *id : INT <<PK>>
+  --
+  *ma_phieu <<UQ>>
+  *ben_giao_id <<FK>>
+  *ben_nhan_id <<FK>>
+  *trang_thai
+}
+entity "CHI_TIET_GIAO_NHAN" as CTGN {
+  *id : INT <<PK>>
+  --
+  *phieu_id <<FK>>
+  dong_goi_id <<FK>>
+  tem_id <<FK>>
+}
+entity "NHAT_KY_HANH_TRINH" as NKHT {
+  *id : BIGINT <<PK>>
+  --
+  tem_id <<FK>>
+  phieu_giao_nhan_id <<FK>>
+  *nhan_xac_thuc
+}
+entity "LICH_SU_QUET" as LSQ {
+  *id : BIGINT <<PK>>
+  --
+  *tem_id <<FK>>
+  *ip_hash / *device_hash
+  vi_do_lam_tron
+}
+entity "KHOA_DO_MA_PIN" as KPIN {
+  *id : BIGINT <<PK>>
+  --
+  *tem_id <<FK,UQ>>
+  *ip_hash <<UQ>>
+  *so_lan_sai
+}
+entity "BAO_HANH_DIEN_TU" as BH {
+  *id : INT <<PK>>
+  --
+  *tem_id <<FK,UQ>>
+  khach_hang_id <<FK>>
+  sdt_che
+}
+entity "YEU_CAU_BAO_HANH" as YCBH {
+  *id : INT <<PK>>
+  --
+  *ma_yeu_cau <<UQ>>
+  *bao_hanh_id <<FK>>
+  *trang_thai
+}
+entity "DON_DAT_MUA_CHUYEN_TIEP" as DCM {
+  *id : INT <<PK>>
+  --
+  *ma_don <<UQ>>
+  *san_pham_id <<FK>>
+  *dai_ly_id <<FK>>
+  *sdt_4_so_cuoi
+}
+entity "PHAN_ANH_KHIEU_NAI" as PAKN {
+  *id : INT <<PK>>
+  --
+  *ma_ticket <<UQ>>
+  tem_id <<FK>>
+  tai_khoan_id <<FK>>
+}
+entity "CANH_BAO_GIAN_LAN" as CBGL {
+  *id : BIGINT <<PK>>
+  --
+  tem_id <<FK>>
+  lo_id <<FK>>
+  *loai_canh_bao
+}
+entity "LENH_KHOA_MO_MA" as LKMM {
+  *id : INT <<PK>>
+  --
+  tem_id <<FK>>
+  lo_id <<FK>>
+  *admin_id <<FK>>
+}
+entity "AUDIT_LOG" as AL {
+  *id : BIGINT <<PK>>
+  --
+  tai_khoan_id <<FK>>
+  *hanh_dong
+  *doi_tuong
+}
+
+TK ||--o| DT
+TK ||--o| VI
+TK ||--o{ HDDV
+DT ||--o{ HDDV
+TK ||--o{ LSTD
+TK ||--o{ EV
+QTV ||--o{ EV
+DT ||--o{ EV
+DT ||--o{ SP
+SP ||--o{ LO
+LO ||--o{ DG
+DG ||--o{ DG : cha_id
+LO ||--o{ TEM
+DG ||--o{ TEM
+DT ||--o{ PGN
+PGN ||--o{ CTGN
+TEM ||--o{ CTGN
+TEM ||--o{ NKHT
+TEM ||--o{ LSQ
+TEM ||--o{ KPIN
+TEM ||--o| BH
+BH ||--o{ YCBH
+SP ||--o{ DCM
+DT ||--o{ DCM
+TEM ||--o{ PAKN
+TEM ||--o{ LSTD
+TEM ||--o{ CBGL
+TEM ||--o{ LKMM
+TK ||--o{ AL
+
+note bottom of AL
+  Append-Only Triggers (THROW 50001):
+  TR_NHAT_KY_HANH_TRINH_APPEND_ONLY
+  TR_AUDIT_LOG_APPEND_ONLY
+  Filtered UQ: UX_LICH_SU_TICH_DIEM_TEM_CONG
+end note
+@enduml

@@ -1,0 +1,85 @@
+@startuml sd_01_xac_thuc_pin
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 135
+skinparam defaultFontSize 11
+
+actor "Người tiêu dùng" as User
+participant "scan.html\n(ScanUI)" as UI
+participant "PublicController" as Ctrl
+participant "PublicVerificationService" as Svc
+participant "PinThrottleService &\nPinHashService" as Sec
+database "VeriTagDbContext\n(SQL Server)" as DB
+
+User -> UI : 1. Quét QR mở /s/{maTem}
+activate UI
+UI -> Ctrl : 2. GET /api/public/scan/{maTem}
+activate Ctrl
+Ctrl -> Svc : 3. ScanAsync(maTem, gps, ip, ua)
+activate Svc
+Svc -> DB : 4. Truy vấn TEM_XAC_THUC + LO + SAN_PHAM
+activate DB
+DB --> Svc : tag (hoặc null)
+deactivate DB
+
+alt Mã không tồn tại (tag == null — Nghi ngờ giả)
+  Svc --> Ctrl : KHONG_TON_TAI
+  Ctrl --> UI : 200 OK (Cảnh báo đỏ: Nghi ngờ hàng giả)
+else Mã bị khóa / thu hồi (BI_KHOA hoặc THU_HOI)
+  Svc -> DB : 5a. Tăng so_luot_quet & ghi LICH_SU_QUET
+  Svc --> Ctrl : BI_KHOA / THU_HOI
+  Ctrl --> UI : 200 OK (Cảnh báo đỏ: Mã bị khóa / thu hồi)
+else Mã hợp lệ (CHINH_HANG_LAN_DAU hoặc NGHI_NGO_QUET_LAP)
+  Svc -> DB : 5b. Tx: tăng so_luot_quet, ghi LICH_SU_QUET (ip_hash, device_hash, GPS 2 số)
+  Svc -> DB : 6. Đếm device_hash khác nhau; nếu lặp -> tạo CANH_BAO_GIAN_LAN
+  Svc --> Ctrl : ScanResultResponse (kèm điểm bán cùng tỉnh)
+  Ctrl --> UI : 200 OK (Thông tin SP & ô nhập PIN 6 số)
+end
+deactivate Svc
+deactivate Ctrl
+
+== Lớp xác thực thứ 2: Nhập mã bí mật PIN 6 số ==
+
+User -> UI : 7. Cào lớp phủ & nhập PIN 6 số
+UI -> Ctrl : 8. POST /api/public/scan/{maTem}/verify-pin
+activate Ctrl
+Ctrl -> Svc : 9. VerifyPinAsync(maTem, pin, clientIp)
+activate Svc
+Svc -> Sec : 10. CheckLockAsync(temId, ipHash)
+activate Sec
+Sec -> DB : Kiểm tra KHOA_DO_MA_PIN (cửa sổ 24h)
+Sec --> Svc : (isLocked, lockedUntil)
+deactivate Sec
+
+alt Đang bị khóa dò mã (isLocked == true)
+  Svc --> Ctrl : (429, "Nhập sai PIN quá 5 lần/24h")
+  Ctrl --> UI : 429 Too Many Requests
+else Tem đang BI_KHOA / THU_HOI
+  Svc --> Ctrl : (400, "Không thể xác thực PIN")
+  Ctrl --> UI : 400 Bad Request
+else Được phép kiểm tra PIN
+  Svc -> Sec : 11. VerifyPin(pin, pinSalt, pinHash) [PBKDF2 + FixedTimeEquals]
+  activate Sec
+  Sec --> Svc : isValid
+  deactivate Sec
+  alt PIN sai (isValid == false)
+    Svc -> Sec : RecordFailedAttemptAsync() -> nếu > 5: khóa 24h + DO_MA_PIN
+    Svc --> Ctrl : 400 Bad Request hoặc 429 Too Many Requests
+    Ctrl --> UI : Thông báo sai PIN / khóa tạm
+  else PIN đúng (isValid == true)
+    Svc -> Sec : ResetAttemptsAsync() & CreateVerificationToken(15p)
+    Svc -> DB : Cập nhật so_lan_xac_thuc_pin & đọc NHAT_KY_HANH_TRINH + BAO_HANH
+    Svc --> Ctrl : 200 OK { verificationToken, hanhTrinh, baoHanh }
+    Ctrl --> UI : Hiển thị Timeline 4 cấp & Bảo hành (SĐT che)
+  end
+end
+deactivate Svc
+deactivate Ctrl
+deactivate UI
+@enduml

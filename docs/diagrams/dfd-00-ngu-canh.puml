@@ -1,0 +1,42 @@
+@startuml dfd_00_ngu_canh
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 145
+left to right direction
+skinparam nodesep 26
+skinparam ranksep 56
+
+together {
+  rectangle "Khách vãng lai /\nNgười tiêu dùng" as E_Guest
+  rectangle "Khách hàng\n(KHACH_HANG)" as E_Cust
+}
+
+usecase "0\n\nHỆ THỐNG XÁC THỰC\n& TRUY XUẤT NGUỒN GỐC\nVERITAG" as P0
+
+together {
+  rectangle "Đối tác chuỗi cung ứng\n(DNSX / NPP / Đại lý)" as E_Partner
+  rectangle "Quản trị viên\n(ADMIN)" as E_Admin
+  rectangle "Open Food Facts API\n(Hệ thống ngoài)" as E_OFF
+}
+
+E_Guest --> P0 : Mã tem VT..., PIN 6 số, EAN,\nYêu cầu BH, đơn mua, khiếu nại
+P0 --> E_Guest : Kết quả xác thực, hành trình 4 cấp,\nthẻ BH (SĐT che), mã đơn & ticket
+
+E_Cust --> P0 : Đăng nhập, cộng điểm, đổi E-Voucher,\nđặt mua gói dịch vụ
+P0 --> E_Cust : JWT, số dư điểm, QR E-Voucher\nVTV... 1 lần, Hóa đơn GTGT
+
+P0 --> E_Partner : Phiếu giao đến, đơn chuyển tiếp,\nphiếu BH 3 bước & Hóa đơn GTGT
+E_Partner --> P0 : Hồ sơ SP & lô Thùng/Tờ, phiếu giao,\nbán POS, quét E-Voucher, tiến độ BH
+
+P0 --> E_Admin : KPI, cảnh báo gian lận, khiếu nại,\nhồ sơ tra cứu nội bộ & Audit Log
+E_Admin --> P0 : Duyệt đối tác/lô, sinh QR+PIN 1 lần,\nkích hoạt/thu hồi lô, khóa 1..1.000 mã
+
+P0 --> E_OFF : Truy vấn EAN-13/8 (fallback)
+E_OFF --> P0 : Thông tin sản phẩm tham khảo
+@enduml

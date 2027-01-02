@@ -1,0 +1,63 @@
+@startuml ad_04_tich_diem_voucher
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 118
+skinparam defaultFontSize 11
+
+|Khách hàng|
+start
+:Xác thực tem VT... + PIN 6 số\n(có verificationToken 15p)\nBấm "Nhận điểm thưởng";
+
+|API (Customer & Partner)|
+:Kiểm tra JWT KHACH_HANG\n& verificationToken;
+
+|SQL Server (VeriTagDb)|
+:Kiểm tra UX_LICH_SU_TICH_DIEM_TEM_CONG\n(chống cộng 2 lần cùng 1 tem);
+if (Tem đã cộng điểm?) then ([Đã cộng])
+  |Khách hàng|
+  :Nhận HTTP 409 (chống cộng kép);
+  stop
+else ([Chưa cộng])
+  |SQL Server (VeriTagDb)|
+  :Cộng VI_DIEM_KHACH_HANG\n& ghi LICH_SU_TICH_DIEM;
+endif
+
+|Khách hàng|
+:Vào /customer.html chọn quà\n& bấm "Đổi điểm";
+
+|SQL Server (VeriTagDb)|
+:Tx Serializable: kiểm tra\nđủ điểm & ton_kho > 0;
+if (Đủ điểm & còn kho?) then ([Không])
+  |Khách hàng|
+  :Báo không đủ điểm / hết quà;
+  stop
+else ([Đủ])
+  |SQL Server (VeriTagDb)|
+  :Trừ điểm, trừ tồn kho,\nsinh EVOUCHER (VTV..., CHUA_DUNG);
+endif
+
+|Khách hàng|
+:Đưa QR E-Voucher VTV... tại quầy;
+
+|Đại lý bán lẻ (POS)|
+:Quét QR hoặc nhập VTV...\ntrên /partner.html;
+
+|SQL Server (VeriTagDb)|
+:Tx Serializable: kiểm tra\nEVOUCHER_KHACH_HANG;
+if (CHUA_DUNG & còn hạn?) then ([Hợp lệ])
+  :Đánh dấu DA_DUNG & ghi AUDIT_LOG;
+  |Đại lý bán lẻ (POS)|
+  :Áp dụng thành công (HTTP 200);
+  stop
+else ([Đã dùng / Hết hạn])
+  |Đại lý bán lẻ (POS)|
+  :Từ chối áp dụng (HTTP 409 / 400);
+  stop
+endif
+@enduml

@@ -1,0 +1,50 @@
+@startuml sd_03_pos_evoucher
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 135
+skinparam defaultFontSize 11
+
+actor "Khách hàng" as Cust
+actor "Đại lý bán lẻ\n(DAI_LY_BAN_LE)" as Dealer
+participant "partner.html\n(POS UI)" as UI
+participant "PartnerController" as Ctrl
+database "VeriTagDbContext\n(SQL Server)" as DB
+participant "AuditService" as Audit
+
+Cust -> Dealer : 1. Đưa mã QR E-Voucher (VTV...)
+Dealer -> UI : 2. Quét camera (html5-qrcode) hoặc nhập mã VTV...
+activate UI
+UI -> Ctrl : 3. POST /api/partner/vouchers/redeem (JWT DOI_TAC)
+activate Ctrl
+Ctrl -> Ctrl : 4. ResolveContextAsync() [Kiểm tra da_duyet == true]
+Ctrl -> DB : 5. Tx (Serializable): SELECT EVOUCHER_KHACH_HANG WHERE ma_voucher = code
+activate DB
+DB --> Ctrl : voucher (kèm QuaTang, TaiKhoan)
+
+alt Không tìm thấy mã (voucher == null)
+  Ctrl --> UI : 404 Not Found ("Không tìm thấy mã E-Voucher")
+else Đã dùng trước đó (trang_thai == DA_DUNG — Chống dùng lại)
+  Ctrl --> UI : 409 Conflict ("E-Voucher đã sử dụng trước đó")
+else Quá hạn (trang_thai == HET_HAN hoặc ngay_het_han < now)
+  Ctrl -> DB : UPDATE trang_thai = 'HET_HAN' & COMMIT
+  Ctrl --> UI : 400 Bad Request ("E-Voucher đã hết hạn")
+else Hợp lệ 1 lần duy nhất (CHUA_DUNG && còn hạn)
+  Ctrl -> DB : 6. UPDATE trang_thai = 'DA_DUNG', dai_ly_xac_nhan_id, thoi_gian_su_dung
+  Ctrl -> DB : 7. SaveChangesAsync() & COMMIT TRANSACTION
+  Ctrl -> Audit : 8. WriteAsync("PARTNER_REDEEM_EVOUCHER", maVoucher, ipHash)
+  activate Audit
+  Audit -> DB : INSERT AUDIT_LOG (bất biến — Trigger chặn sửa/xóa)
+  deactivate Audit
+  Ctrl --> UI : 9. 200 OK { maVoucher, tenQua, giaTriHienThi, trangThai: "DA_DUNG" }
+end
+deactivate DB
+deactivate Ctrl
+UI --> Dealer : 10. Hiển thị kết quả xác nhận (Xanh: Áp dụng / Đỏ: Từ chối)
+deactivate UI
+@enduml

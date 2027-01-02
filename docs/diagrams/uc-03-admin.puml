@@ -1,0 +1,52 @@
+@startuml uc_03_admin
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 145
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 14
+skinparam ranksep 44
+
+actor "Quản trị viên\n(ADMIN)" as Admin
+
+rectangle "Phân hệ Quản Trị Viên Trung Tâm — VeriTag" {
+  usecase "Xem Dashboard KPI &\nBiểu đồ lượt quét 7 ngày" as A_Dash
+  usecase "Duyệt đối tác & Bật/tắt\nquyền bán chính hãng" as A_Partner
+  usecase "Thẩm định lô & Sinh cặp\nQR VT... + PIN 6 số (1 lần)" as A_GenBatch
+  usecase "Kích hoạt / Thu hồi lô\nkhẩn cấp toàn hệ thống" as A_ActRecall
+  usecase "Tra cứu nội bộ Tem/Tờ/Thùng\n(KHÔNG tăng so_luot_quet)" as A_Lookup
+  usecase "Khóa / Mở khóa hàng loạt\n1..1.000 mã (1 Transaction)" as A_Bulk
+  usecase "Quản lý danh mục Quà tặng\n& Tồn kho E-Voucher" as A_Reward
+  usecase "Xử lý Cảnh báo gian lận &\nTicket khiếu nại TK-..." as A_Alert
+  usecase "Duyệt thanh toán & Quản lý\nHóa đơn dịch vụ GTGT" as A_Invoice
+  usecase "Xem & Lọc nhật ký kiểm toán\n(AUDIT_LOG bất biến)" as A_ViewAudit
+
+  usecase "Ghi AUDIT_LOG bất biến\n(Trigger chặn UPDATE/DELETE)" as A_WriteAudit
+  usecase "Xuất modal in bộ tem QR+PIN\n(không lưu PIN bản rõ)" as A_PrintOnce
+}
+
+Admin -- A_Dash
+Admin -- A_Partner
+Admin -- A_GenBatch
+Admin -- A_ActRecall
+Admin -- A_Lookup
+Admin -- A_Bulk
+Admin -- A_Reward
+Admin -- A_Alert
+Admin -- A_Invoice
+Admin -- A_ViewAudit
+
+A_GenBatch ..> A_PrintOnce : <<include>>
+A_Partner ..> A_WriteAudit : <<include>>
+A_GenBatch ..> A_WriteAudit : <<include>>
+A_ActRecall ..> A_WriteAudit : <<include>>
+A_Lookup ..> A_WriteAudit : <<include>>
+A_Bulk ..> A_WriteAudit : <<include>>
+A_Invoice ..> A_WriteAudit : <<include>>
+@enduml

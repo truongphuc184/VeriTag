@@ -17,3 +17,7 @@ public sealed record CreateServiceOrderRequest(
 public sealed record ConfirmInvoicePaymentRequest(
     string? EmailXacNhan = null,
     string? MaGiaoDich = null);
+
+public sealed record CancelInvoiceOrderRequest(
+    [MaxLength(300)] string? LyDo = null,
+    string? EmailXacNhan = null);

@@ -1,0 +1,49 @@
+@startuml ad_03_giao_nhan_da_cap
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 120
+skinparam defaultFontSize 11
+
+|Bên giao (DNSX / NPP)|
+start
+:Chọn bên nhận & danh sách\nThùng / Tờ / Tem cần giao;
+
+|PartnerController|
+:Kiểm tra don_vi_hien_tai_id\nkhớp benGiaoId;
+if (Sở hữu hợp lệ?) then ([Không])
+  :Trả HTTP 403 Forbidden;
+  |Bên giao (DNSX / NPP)|
+  :Điều chỉnh lại mã giao;
+  stop
+else ([Hợp lệ])
+  |SQL Server (VeriTagDb)|
+  :Transaction: tạo PHIEU_GIAO_NHAN\n(CHO_XAC_NHAN) + CHI_TIET + NHAT_KY;
+endif
+
+|Bên nhận (NPP / Đại lý)|
+:Kiểm đếm hàng thực tế\ntheo mã Thùng / Tờ / Tem;
+if (Kết quả kiểm đếm?) then ([Khớp đủ])
+  :Bấm XAC_NHAN;
+  |SQL Server (VeriTagDb)|
+  :Phiếu -> DA_NHAN; chuyển\ndon_vi_hien_tai_id = benNhanId\nGhi DOI_TAC_CHUOI_XAC_NHAN;
+  stop
+elseif (Sai số lượng/mã?) then ([Sai lệch])
+  |Bên nhận (NPP / Đại lý)|
+  :Bấm SAI_LECH + ghi chú;
+  |SQL Server (VeriTagDb)|
+  :Phiếu -> SAI_LECH; tạo\nCANH_BAO_GIAN_LAN & NHAT_KY;
+  stop
+else ([Trả lại])
+  |Bên nhận (NPP / Đại lý)|
+  :Bấm TRA_LAI + lý do;
+  |SQL Server (VeriTagDb)|
+  :Phiếu -> TRA_LAI; hoàn\ndon_vi_hien_tai_id = benGiaoId\nGhi TRA_HANG_NGUOC;
+  stop
+endif
+@enduml

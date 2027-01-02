@@ -1,0 +1,71 @@
+@startuml dfd_01_muc_1
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontColor #000000
+skinparam ArrowColor #000000
+skinparam BorderColor #000000
+
+skinparam dpi 150
+left to right direction
+skinparam nodesep 16
+skinparam ranksep 40
+skinparam defaultFontSize 11
+
+rectangle "Khách vãng lai /\nKhách hàng" as E_User
+rectangle "Đối tác chuỗi\ncung ứng" as E_Partner
+rectangle "Quản trị viên\n(ADMIN)" as E_Admin
+
+together {
+  usecase "1.0\nQuản lý Tài khoản,\nĐối tác & Phân quyền" as P1
+  usecase "2.0\nQuản lý SP, Lô hàng &\nPhát hành tem QR+PIN" as P2
+  usecase "3.0\nGiao nhận đa cấp &\nBán hàng POS" as P3
+  usecase "4.0\nQuét QR, Xác thực PIN\n& Chống gian lận" as P4
+  usecase "5.0\nBảo hành 3 bước,\nTích điểm & E-Voucher" as P5
+  usecase "6.0\nMua gói dịch vụ,\nHóa đơn GTGT & Audit" as P6
+}
+
+together {
+  queue "D1 | TAI_KHOAN & DOI_TAC" as D1
+  queue "D2 | SAN_PHAM, LO, DONG_GOI & TEM" as D2
+  queue "D3 | PHIEU_GIAO_NHAN & HANH_TRINH" as D3
+  queue "D4 | LICH_SU_QUET, KHOA_PIN & CANH_BAO" as D4
+  queue "D5 | BAO_HANH, VI_DIEM, EVOUCHER & DON" as D5
+  queue "D6 | HOA_DON_DICH_VU & AUDIT_LOG" as D6
+}
+
+rectangle "Open Food Facts\nAPI" as E_OFF
+
+E_User <--> P1 : Đăng nhập / Đăng ký
+E_User <--> P4 : Quét VT..., PIN / Kết quả
+E_User <--> P5 : Bảo hành, điểm / VTV...
+E_User <--> P6 : Mua gói / Hóa đơn GTGT
+
+E_Partner <--> P1 : Hồ sơ đối tác
+E_Partner <--> P2 : Khai báo SP & lô Thùng/Tờ
+E_Partner <--> P3 : Phiếu giao nhận & POS
+E_Partner <--> P5 : Quét VTV... & tiến độ BH
+E_Partner <--> P6 : Mua gói & in HĐ GTGT
+
+E_Admin <--> P1 : Duyệt đối tác
+E_Admin <--> P2 : Duyệt lô, sinh QR+PIN, thu hồi
+E_Admin <--> P4 : Tra cứu nội bộ & khóa mã
+E_Admin <--> P6 : Duyệt HĐ & xem Audit Log
+
+P4 <--> E_OFF : Tra EAN-13 fallback
+
+P1 <--> D1 : Tài khoản & đối tác
+P2 <--> D2 : SP, lô, Thùng/Tờ & tem
+P2 --> D3 : Ghi mốc tự khai / kích hoạt
+P3 <--> D2 : Đổi chủ sở hữu & DA_BAN
+P3 <--> D3 : Phiếu giao & mốc xác nhận
+P4 <--> D2 : Đọc tem & kiểm tra PIN
+P4 <--> D4 : Lượt quét, khóa 429 & cảnh báo
+P4 --> D3 : Đọc hành trình 4 cấp
+P5 <--> D5 : BH, điểm & E-Voucher 1 lần
+P6 <--> D6 : Hóa đơn GTGT & AUDIT_LOG
+P6 --> D1 : Nâng cấp gói đối tác
+P2 --> D6 : Ghi AUDIT_LOG phát hành
+P4 --> D6 : Ghi AUDIT_LOG tra cứu/khóa
+@enduml
