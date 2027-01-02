@@ -78,6 +78,10 @@
                 <!-- CỘT TRÁI: FORM MUA GÓI & THÔNG TIN XUẤT HÓA ĐƠN -->
                 <div style="display:flex; flex-direction:column; gap:20px;">
                     <section class="vt-card">
+                        <div id="co-guest-tip" class="vt-status-box warn vt-small vt-hidden" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <span>Mẹo: Nếu bạn đã có tài khoản Đối tác VeriTag, hãy đăng nhập trước khi thanh toán để hệ thống <strong>tự động cộng hạn mức mã QR</strong> ngay khi xuất hóa đơn.</span>
+                            <a id="co-guest-login-link" href="/login.html?returnUrl=/mua-goi.html" class="vt-btn vt-btn-outline vt-btn-sm">Đăng nhập Đối tác →</a>
+                        </div>
                         <h2 style="margin:0 0 14px; font-size:1.12rem; color:#0a2558;">1. Chọn gói dịch vụ</h2>
 
                         <form id="order-form">
@@ -317,7 +321,15 @@
             // Tự điền thông tin nếu người dùng đã đăng nhập
             async function loadPrefill() {
                 const auth = VeriTag.getAuth();
-                if (!auth || !auth.accessToken) return;
+                const guestTip = document.getElementById("co-guest-tip");
+                const guestLoginLink = document.getElementById("co-guest-login-link");
+                if (!auth || !auth.accessToken) {
+                    if (guestLoginLink) {
+                        guestLoginLink.href = "/login.html?returnUrl=" + encodeURIComponent(window.location.pathname + window.location.search);
+                    }
+                    if (guestTip) guestTip.classList.remove("vt-hidden");
+                    return;
+                }
                 const res = await VeriTag.apiFetch("/api/billing/prefill", { silentError: true });
                 if (!res.ok || !res.data) return;
                 const d = res.data;
@@ -327,7 +339,10 @@
                 if (d.email) emailEl.value = d.email;
                 if (d.soDienThoai) phoneEl.value = d.soDienThoai;
                 const noteBox = document.getElementById("co-prefill-note");
-                noteBox.textContent = "Đã tự điền sẵn thông tin từ tài khoản đang đăng nhập (" + d.email + "). Bạn có thể chỉnh sửa thông tin xuất hóa đơn nếu cần.";
+                const quotaText = d.laDoiTac
+                    ? (" Hạn mức hiện tại: còn " + Number(d.soMaConLai || 0).toLocaleString("vi-VN") + " / " + Number(d.hanMucMaQr || 0).toLocaleString("vi-VN") + " mã QR — số mã mới sẽ tự động cộng vào tài khoản sau khi xác nhận thanh toán.")
+                    : "";
+                noteBox.textContent = "Đã tự điền sẵn thông tin từ tài khoản đang đăng nhập (" + d.email + ")." + quotaText;
                 noteBox.classList.remove("vt-hidden");
             }
             loadPrefill();
@@ -399,12 +414,16 @@
                 if (!res.ok || !res.data) return;
 
                 const inv = res.data.invoice;
+                const hm = res.data.hanMuc;
                 createdInvoice = inv;
                 document.getElementById("payment-step-box").classList.add("vt-hidden");
+                const quotaDone = hm
+                    ? (" • Đã cộng +" + Number(inv.soLuongMa).toLocaleString("vi-VN") + " mã QR → Hạn mức còn lại: " + Number(hm.soMaConLai).toLocaleString("vi-VN") + " / " + Number(hm.hanMucMaQr).toLocaleString("vi-VN") + " mã.")
+                    : "";
                 document.getElementById("paid-done-desc").textContent =
                     "Mã hóa đơn: " + inv.maHoaDon + " • Ký hiệu: " + inv.kyHieuHoaDon +
                     " • Số hóa đơn: " + inv.soHoaDon + " • Tổng thanh toán: " +
-                    Number(inv.tongThanhToan).toLocaleString("vi-VN") + " VNĐ.";
+                    Number(inv.tongThanhToan).toLocaleString("vi-VN") + " VNĐ" + quotaDone;
                 document.getElementById("btn-open-invoice").href = "/hoa-don.html?ma=" + encodeURIComponent(inv.maHoaDon);
                 const doneBox = document.getElementById("paid-done-box");
                 doneBox.classList.remove("vt-hidden");

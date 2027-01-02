@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -52,7 +53,11 @@ public sealed class BillingController : ControllerBase
             maSoThueMua = acc.DoiTac?.MaSoThue ?? "",
             diaChiMua = acc.DoiTac?.DiaChi ?? "",
             goiHienTai = acc.DoiTac?.GoiDichVu,
-            vaiTro = acc.VaiTro
+            vaiTro = acc.VaiTro,
+            laDoiTac = acc.DoiTac is not null,
+            hanMucMaQr = acc.DoiTac?.HanMucMaQr ?? 0,
+            soMaDaDung = acc.DoiTac?.SoMaDaDung ?? 0,
+            soMaConLai = acc.DoiTac?.SoMaConLai ?? 0
         });
     }
 
@@ -165,6 +170,12 @@ public sealed class BillingController : ControllerBase
         CancellationToken cancellationToken)
     {
         var code = maHoaDon.Trim().ToUpperInvariant();
+        var userId = User.GetUserId();
+        var role = User.GetUserRole();
+        var isAdmin = string.Equals(role, "ADMIN", StringComparison.OrdinalIgnoreCase);
+
+        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
         var invoice = await _db.HoaDonDichVus
             .Include(h => h.DoiTac)
             .FirstOrDefaultAsync(h => h.MaHoaDon == code, cancellationToken);
@@ -173,10 +184,6 @@ public sealed class BillingController : ControllerBase
         {
             return NotFound(new { message = "Không tìm thấy đơn hàng / hóa đơn này." });
         }
-
-        var userId = User.GetUserId();
-        var role = User.GetUserRole();
-        var isAdmin = string.Equals(role, "ADMIN", StringComparison.OrdinalIgnoreCase);
 
         if (invoice.TaiKhoanId is not null)
         {
@@ -204,12 +211,17 @@ public sealed class BillingController : ControllerBase
             return Ok(new
             {
                 message = "Đơn hàng đã được thanh toán và xuất hóa đơn GTGT trước đó.",
-                invoice = MapInvoiceDto(invoice, includeFullContact: true)
+                invoice = MapInvoiceDto(invoice, includeFullContact: true),
+                hanMuc = invoice.DoiTac is null ? null : new
+                {
+                    hanMucMaQr = invoice.DoiTac.HanMucMaQr,
+                    soMaDaDung = invoice.DoiTac.SoMaDaDung,
+                    soMaConLai = invoice.DoiTac.SoMaConLai
+                }
             });
         }
 
         var now = DateTime.UtcNow;
-        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
 
         invoice.TrangThaiThanhToan = "DA_THANH_TOAN";
         invoice.DaXuatHoaDon = true;
@@ -226,6 +238,7 @@ public sealed class BillingController : ControllerBase
         if (invoice.DoiTac is not null)
         {
             invoice.DoiTac.GoiDichVu = invoice.GoiDichVu;
+            invoice.DoiTac.HanMucMaQr += invoice.SoLuongMa;
             if (invoice.GoiDichVu == "MUA_LE")
             {
                 invoice.DoiTac.SoLuongMaDuKien = invoice.SoLuongMa;
@@ -234,18 +247,30 @@ public sealed class BillingController : ControllerBase
 
         await _db.SaveChangesAsync(cancellationToken);
 
+        var quotaAuditNote = invoice.DoiTac is not null
+            ? $" Cộng +{invoice.SoLuongMa:N0} mã QR vào hạn mức đối tác (còn lại {invoice.DoiTac.SoMaConLai:N0}/{invoice.DoiTac.HanMucMaQr:N0})."
+            : "";
+
         await _auditService.WriteAsync(
             userId, role ?? "KHACH_VANG_LAI", "CONFIRM_INVOICE_PAYMENT", "HOA_DON_DICH_VU", invoice.MaHoaDon,
             _privacyService.HashIp(HttpContext.GetClientIp()),
-            $"Xác nhận thanh toán & xuất hóa đơn GTGT số {invoice.SoHoaDon} ({invoice.TongThanhToan:N0}đ).",
+            $"Xác nhận thanh toán & xuất hóa đơn GTGT số {invoice.SoHoaDon} ({invoice.TongThanhToan:N0}đ).{quotaAuditNote}",
             cancellationToken);
 
         await tx.CommitAsync(cancellationToken);
 
         return Ok(new
         {
-            message = "Thanh toán thành công! Hóa đơn GTGT điện tử đã được phát hành.",
-            invoice = MapInvoiceDto(invoice, includeFullContact: true)
+            message = invoice.DoiTac is not null
+                ? $"Thanh toán thành công! Đã cộng +{invoice.SoLuongMa:N0} mã QR vào hạn mức và phát hành hóa đơn GTGT."
+                : "Thanh toán thành công! Hóa đơn GTGT điện tử đã được phát hành.",
+            invoice = MapInvoiceDto(invoice, includeFullContact: true),
+            hanMuc = invoice.DoiTac is null ? null : new
+            {
+                hanMucMaQr = invoice.DoiTac.HanMucMaQr,
+                soMaDaDung = invoice.DoiTac.SoMaDaDung,
+                soMaConLai = invoice.DoiTac.SoMaConLai
+            }
         });
     }
 
@@ -290,15 +315,15 @@ public sealed class BillingController : ControllerBase
         var role = User.GetUserRole();
         if (userId is null) return Unauthorized();
 
+        DoiTac? currentPartner = null;
         IQueryable<HoaDonDichVu> query = _db.HoaDonDichVus.AsNoTracking();
         if (!string.Equals(role, "ADMIN", StringComparison.OrdinalIgnoreCase))
         {
-            var doiTacId = await _db.DoiTacs
+            currentPartner = await _db.DoiTacs
                 .AsNoTracking()
-                .Where(d => d.TaiKhoanId == userId.Value)
-                .Select(d => (int?)d.Id)
-                .FirstOrDefaultAsync(cancellationToken);
+                .FirstOrDefaultAsync(d => d.TaiKhoanId == userId.Value, cancellationToken);
 
+            var doiTacId = currentPartner?.Id;
             query = query.Where(h => h.TaiKhoanId == userId.Value || (doiTacId != null && h.DoiTacId == doiTacId));
         }
 
@@ -317,6 +342,12 @@ public sealed class BillingController : ControllerBase
             tongDoanhThu = paidTotal,
             soDaThanhToan = paidCount,
             soChoThanhToan = pendingCount,
+            hanMuc = currentPartner is null ? null : new
+            {
+                hanMucMaQr = currentPartner.HanMucMaQr,
+                soMaDaDung = currentPartner.SoMaDaDung,
+                soMaConLai = currentPartner.SoMaConLai
+            },
             items
         });
     }

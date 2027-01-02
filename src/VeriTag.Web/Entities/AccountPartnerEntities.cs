@@ -27,6 +27,9 @@ public class DoiTac
     public string MaSoThue { get; set; } = string.Empty;
     public string GoiDichVu { get; set; } = "MINI_QR";
     public int? SoLuongMaDuKien { get; set; }
+    public int HanMucMaQr { get; set; }
+    public int SoMaDaDung { get; set; }
+    public int SoMaConLai => Math.Max(0, HanMucMaQr - SoMaDaDung);
     public bool DaDuyet { get; set; }
     public bool ChoPhepBanChinhHang { get; set; }
     public string TinhThanh { get; set; } = string.Empty;

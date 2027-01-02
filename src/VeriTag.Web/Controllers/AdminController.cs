@@ -171,6 +171,9 @@ public sealed class AdminController : ControllerBase
                 d.MaSoThue,
                 d.GoiDichVu,
                 d.SoLuongMaDuKien,
+                d.HanMucMaQr,
+                d.SoMaDaDung,
+                soMaConLai = d.HanMucMaQr > d.SoMaDaDung ? d.HanMucMaQr - d.SoMaDaDung : 0,
                 d.DaDuyet,
                 d.ChoPhepBanChinhHang,
                 d.TinhThanh,
@@ -267,6 +270,11 @@ public sealed class AdminController : ControllerBase
                 l.HanSuDung,
                 l.SoLuongTem,
                 soTemDaSinh = l.Tems.Count(),
+                hanMucMaQr = l.DoanhNghiep.HanMucMaQr,
+                soMaDaDung = l.DoanhNghiep.SoMaDaDung,
+                soMaConLai = l.DoanhNghiep.HanMucMaQr > l.DoanhNghiep.SoMaDaDung
+                    ? l.DoanhNghiep.HanMucMaQr - l.DoanhNghiep.SoMaDaDung
+                    : 0,
                 l.TrangThai,
                 l.GhiChu,
                 l.NgayTao,
@@ -289,6 +297,7 @@ public sealed class AdminController : ControllerBase
         await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
         var batch = await _db.LoSanPhams
+            .Include(l => l.DoanhNghiep)
             .Include(l => l.DonViDongGois)
             .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
 
@@ -312,6 +321,14 @@ public sealed class AdminController : ControllerBase
         if (countToGenerate is < 1 or > 5000)
         {
             return BadRequest(new { message = "Số lượng tem cần sinh phải nằm trong khoảng 1..5000." });
+        }
+
+        if (batch.DoanhNghiep.SoMaConLai < countToGenerate)
+        {
+            return BadRequest(new
+            {
+                message = $"Doanh nghiệp {batch.DoanhNghiep.TenDonVi} chỉ còn {batch.DoanhNghiep.SoMaConLai:N0} mã QR trong hạn mức ({batch.DoanhNghiep.SoMaDaDung:N0}/{batch.DoanhNghiep.HanMucMaQr:N0}), không đủ để phát hành {countToGenerate:N0} tem. Doanh nghiệp cần mua thêm gói hoặc mua lẻ mã QR."
+            });
         }
 
         // Phân bổ tem vào các đơn vị đóng gói lá (TO nếu có, ngược lại THUNG)
@@ -366,6 +383,7 @@ public sealed class AdminController : ControllerBase
         batch.SoLuongTem = countToGenerate;
         batch.TrangThai = "DA_DUYET";
         batch.NgayDuyet = now;
+        batch.DoanhNghiep.SoMaDaDung += countToGenerate;
 
         _db.TemXacThucs.AddRange(newTags);
         await _db.SaveChangesAsync(cancellationToken);
@@ -374,7 +392,7 @@ public sealed class AdminController : ControllerBase
         await _auditService.WriteAsync(
             User.GetUserId(), "ADMIN", "APPROVE_AND_GENERATE_BATCH", "LO_SAN_PHAM", batch.SoLo,
             _privacyService.HashIp(HttpContext.GetClientIp()),
-            $"Duyệt lô {batch.SoLo} và sinh {countToGenerate} mã tem VT... (bản rõ PIN chỉ trả 1 lần để in).",
+            $"Duyệt lô {batch.SoLo} và sinh {countToGenerate:N0} mã tem VT... (bản rõ PIN chỉ trả 1 lần để in). Trừ hạn mức đối tác, còn lại {batch.DoanhNghiep.SoMaConLai:N0}/{batch.DoanhNghiep.HanMucMaQr:N0} mã.",
             cancellationToken);
 
         return Ok(new
@@ -384,6 +402,9 @@ public sealed class AdminController : ControllerBase
             soLo = batch.SoLo,
             trangThai = batch.TrangThai,
             soLuongDaSinh = printItems.Count,
+            hanMucMaQr = batch.DoanhNghiep.HanMucMaQr,
+            soMaDaDung = batch.DoanhNghiep.SoMaDaDung,
+            hanMucConLai = batch.DoanhNghiep.SoMaConLai,
             items = printItems
         });
     }

@@ -147,7 +147,14 @@
                         : VeriTag.el("div", { class: "vt-small vt-muted vt-mt-1", text: "Gói: " + p.goiDichVu }),
                     (p.goiDichVu === "MUA_LE" && p.hoSoPhapLy && !p.hoSoPhapLy.startsWith("/"))
                         ? VeriTag.el("div", { class: "vt-small vt-muted vt-mt-1", text: p.hoSoPhapLy })
-                        : null
+                        : null,
+                    VeriTag.el("div", {
+                        class: "vt-small vt-mt-1",
+                        style: p.hanMucMaQr > 0 ? "color:#0a2558; font-weight:700;" : "color:#64748b;",
+                        text: p.hanMucMaQr > 0
+                            ? ("Hạn mức QR: còn " + Number(p.soMaConLai || 0).toLocaleString("vi-VN") + " / " + Number(p.hanMucMaQr || 0).toLocaleString("vi-VN") + " mã")
+                            : "Hạn mức QR: 0 mã (chưa mua)"
+                    })
                 ]),
                 VeriTag.el("td", {}, [
                     VeriTag.el("span", { class: p.daDuyet ? "vt-badge vt-badge-green" : "vt-badge vt-badge-amber", text: p.daDuyet ? "Đã duyệt" : "Chờ duyệt" }),
@@ -282,7 +289,10 @@
                             body: { soLuongTem: b.soLuongTem }
                         });
                         if (r.ok && r.data) {
-                            VeriTag.toast("Đã sinh " + r.data.soLuongDaSinh + " mã tem cho lô " + b.soLo, "success");
+                            const remMsg = typeof r.data.hanMucConLai === "number"
+                                ? (" • Hạn mức DN còn: " + Number(r.data.hanMucConLai).toLocaleString("vi-VN") + " mã")
+                                : "";
+                            VeriTag.toast("Đã sinh " + r.data.soLuongDaSinh + " mã tem cho lô " + b.soLo + remMsg, "success");
                             openOneTimePrintModal(r.data);
                             renderBatches();
                         }
@@ -332,7 +342,14 @@
                     VeriTag.el("div", { class: "vt-small vt-muted", text: b.tenDoanhNghiep })
                 ]),
                 VeriTag.el("td", { class: "vt-small", text: VeriTag.formatDate(b.ngaySanXuat) + " → " + VeriTag.formatDate(b.hanSuDung) }),
-                VeriTag.el("td", { text: b.soTemDaSinh + " / " + b.soLuongTem }),
+                VeriTag.el("td", {}, [
+                    VeriTag.el("div", { text: b.soTemDaSinh + " / " + b.soLuongTem }),
+                    VeriTag.el("div", {
+                        class: "vt-small",
+                        style: (b.soTemDaSinh === 0 && (b.soMaConLai || 0) < b.soLuongTem) ? "color:#b91c1c; font-weight:700;" : "color:#64748b;",
+                        text: "Hạn mức DN: còn " + Number(b.soMaConLai || 0).toLocaleString("vi-VN") + " / " + Number(b.hanMucMaQr || 0).toLocaleString("vi-VN")
+                    })
+                ]),
                 VeriTag.el("td", {}, [VeriTag.el("span", { class: b.trangThai === "THU_HOI" ? "vt-badge vt-badge-red" : "vt-badge vt-badge-blue", text: b.trangThai })]),
                 VeriTag.el("td", {}, [actions])
             ]));

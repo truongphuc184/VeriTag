@@ -128,7 +128,16 @@ public sealed class PartnerController : ControllerBase
 
         return Ok(new
         {
-            doiTac = partner is null ? null : new { partner.Id, partner.TenDonVi, partner.LoaiDoiTac, partner.GoiDichVu },
+            doiTac = partner is null ? null : new
+            {
+                partner.Id,
+                partner.TenDonVi,
+                partner.LoaiDoiTac,
+                partner.GoiDichVu,
+                partner.HanMucMaQr,
+                partner.SoMaDaDung,
+                partner.SoMaConLai
+            },
             laAdmin = isAdmin,
             kpi = new
             {
@@ -137,7 +146,10 @@ public sealed class PartnerController : ControllerBase
                 tongTemLienQuan = await tagsQuery.CountAsync(cancellationToken),
                 phieuGiaoChoXacNhan = await handoversQuery.CountAsync(h => h.TrangThai == "CHO_XAC_NHAN", cancellationToken),
                 donChuyenTiepMoi = await ordersQuery.CountAsync(o => o.TrangThai == "MOI_CHUYEN", cancellationToken),
-                luotQuet7Ngay = chart7Days.Sum(x => x.soLuotQuet)
+                luotQuet7Ngay = chart7Days.Sum(x => x.soLuotQuet),
+                hanMucMaQr = partner?.HanMucMaQr ?? 0,
+                soMaDaDung = partner?.SoMaDaDung ?? 0,
+                soMaConLai = partner?.SoMaConLai ?? 0
             },
             bieuDoQuet7Ngay = chart7Days
         });
@@ -391,10 +403,24 @@ public sealed class PartnerController : ControllerBase
         }
 
         var ownerId = product.DoanhNghiepId;
-        var owner = await _db.DoiTacs.AsNoTracking().FirstAsync(d => d.Id == ownerId, cancellationToken);
         var now = DateTime.UtcNow;
 
-        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
+        var owner = await _db.DoiTacs.AsNoTracking().FirstAsync(d => d.Id == ownerId, cancellationToken);
+        var pendingReserved = await _db.LoSanPhams
+            .AsNoTracking()
+            .Where(l => l.DoanhNghiepId == ownerId && l.TrangThai == "CHO_THAM_DINH")
+            .SumAsync(l => (int?)l.SoLuongTem, cancellationToken) ?? 0;
+
+        var availableQuota = Math.Max(0, owner.SoMaConLai - pendingReserved);
+        if (request.SoLuongTem > availableQuota)
+        {
+            return BadRequest(new
+            {
+                message = $"Hạn mức mã QR không đủ để khai báo lô {request.SoLuongTem:N0} tem (còn khả dụng {availableQuota:N0} mã; tổng đã mua {owner.HanMucMaQr:N0}, đã phát hành {owner.SoMaDaDung:N0}, đang chờ duyệt {pendingReserved:N0}). Vui lòng mua thêm gói hoặc mua lẻ mã QR."
+            });
+        }
 
         var batch = new LoSanPham
         {

@@ -54,6 +54,10 @@ BEGIN
         goi_dich_vu             NVARCHAR(30) NOT NULL CONSTRAINT DF_DOI_TAC_GOI DEFAULT ('MINI_QR')
                                 CONSTRAINT CK_DOI_TAC_GOI CHECK (goi_dich_vu IN ('MUA_LE', 'MINI_QR', 'BRAND_QR', 'GROWTH_QR', 'DISTRIBUTION_QR')),
         so_luong_ma_du_kien     INT NULL CONSTRAINT CK_DOI_TAC_SL_DU_KIEN CHECK (so_luong_ma_du_kien IS NULL OR so_luong_ma_du_kien > 0),
+        han_muc_ma_qr           INT NOT NULL CONSTRAINT DF_DOI_TAC_HAN_MUC DEFAULT (0)
+                                CONSTRAINT CK_DOI_TAC_HAN_MUC CHECK (han_muc_ma_qr >= 0),
+        so_ma_da_dung           INT NOT NULL CONSTRAINT DF_DOI_TAC_DA_DUNG DEFAULT (0)
+                                CONSTRAINT CK_DOI_TAC_DA_DUNG CHECK (so_ma_da_dung >= 0),
         da_duyet                BIT NOT NULL CONSTRAINT DF_DOI_TAC_DA_DUYET DEFAULT (0),
         cho_phep_ban_chinh_hang BIT NOT NULL CONSTRAINT DF_DOI_TAC_BAN_CHINH_HANG DEFAULT (0),
         tinh_thanh              NVARCHAR(100) NOT NULL,
@@ -85,6 +89,18 @@ IF COL_LENGTH(N'dbo.DOI_TAC', N'so_luong_ma_du_kien') IS NULL
 BEGIN
     ALTER TABLE dbo.DOI_TAC ADD so_luong_ma_du_kien INT NULL
         CONSTRAINT CK_DOI_TAC_SL_DU_KIEN CHECK (so_luong_ma_du_kien IS NULL OR so_luong_ma_du_kien > 0);
+END;
+IF COL_LENGTH(N'dbo.DOI_TAC', N'han_muc_ma_qr') IS NULL
+BEGIN
+    ALTER TABLE dbo.DOI_TAC ADD han_muc_ma_qr INT NOT NULL
+        CONSTRAINT DF_DOI_TAC_HAN_MUC DEFAULT (0)
+        CONSTRAINT CK_DOI_TAC_HAN_MUC CHECK (han_muc_ma_qr >= 0);
+END;
+IF COL_LENGTH(N'dbo.DOI_TAC', N'so_ma_da_dung') IS NULL
+BEGIN
+    ALTER TABLE dbo.DOI_TAC ADD so_ma_da_dung INT NOT NULL
+        CONSTRAINT DF_DOI_TAC_DA_DUNG DEFAULT (0)
+        CONSTRAINT CK_DOI_TAC_DA_DUNG CHECK (so_ma_da_dung >= 0);
 END;
 GO
 

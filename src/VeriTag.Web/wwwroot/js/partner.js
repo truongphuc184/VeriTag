@@ -104,6 +104,26 @@
         const k = d.kpi;
         if (d.doiTac) {
             subEl.textContent = d.doiTac.tenDonVi + " (" + d.doiTac.goiDichVu + ") • " + auth.email;
+            contentEl.appendChild(VeriTag.el("section", {
+                class: "vt-card",
+                style: "background:linear-gradient(135deg,#0a2558,#0b5ed7); color:#fff; margin-bottom:16px;"
+            }, [
+                VeriTag.el("div", { style: "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;" }, [
+                    VeriTag.el("div", {}, [
+                        VeriTag.el("div", { class: "vt-small", style: "color:#bfdbfe; font-weight:700; letter-spacing:0.04em;", text: "HẠN MỨC MÃ QR CHỐNG GIẢ HIỆN CÓ" }),
+                        VeriTag.el("div", { style: "font-size:1.75rem; font-weight:900; margin:4px 0;", text: Number(k.soMaConLai || 0).toLocaleString("vi-VN") + " mã còn lại" }),
+                        VeriTag.el("div", {
+                            class: "vt-small",
+                            style: "color:#dbeafe;",
+                            text: "Tổng đã mua: " + Number(k.hanMucMaQr || 0).toLocaleString("vi-VN") + " mã • Đã phát hành: " + Number(k.soMaDaDung || 0).toLocaleString("vi-VN") + " mã • Gói: " + d.doiTac.goiDichVu
+                        })
+                    ]),
+                    VeriTag.el("div", { class: "vt-cta-row" }, [
+                        VeriTag.el("a", { href: "/mua-goi.html", class: "vt-btn vt-btn-gold", text: "+ Mua thêm mã QR" }),
+                        VeriTag.el("a", { href: "/bang-gia.html", class: "vt-btn vt-btn-outline", style: "color:#fff; border-color:rgba(255,255,255,0.45);", text: "Xem bảng giá" })
+                    ])
+                ])
+            ]));
         }
 
         contentEl.appendChild(VeriTag.el("div", { class: "vt-kpi-grid" }, [
@@ -127,12 +147,14 @@
         titleEl.textContent = "Sản phẩm & Khai báo lô đóng gói Thùng/Tờ";
         VeriTag.clear(contentEl);
 
-        const [pRes, bRes] = await Promise.all([
+        const [pRes, bRes, dashRes] = await Promise.all([
             VeriTag.apiFetch("/api/partner/products"),
-            VeriTag.apiFetch("/api/partner/batches")
+            VeriTag.apiFetch("/api/partner/batches"),
+            VeriTag.apiFetch("/api/partner/dashboard", { silentError: true })
         ]);
         const products = (pRes.ok && Array.isArray(pRes.data)) ? pRes.data : [];
         const batches = (bRes.ok && Array.isArray(bRes.data)) ? bRes.data : [];
+        const partnerQuota = (dashRes.ok && dashRes.data && dashRes.data.doiTac) ? dashRes.data.doiTac : null;
 
         // Form thêm/sửa sản phẩm
         let editingProductId = null;
@@ -361,8 +383,33 @@
             ]));
         }
 
+        const pendingBatchStamps = batches
+            .filter((b) => b.trangThai === "CHO_THAM_DINH")
+            .reduce((sum, b) => sum + (Number(b.soLuongTem) || 0), 0);
+        const quotaBanner = partnerQuota
+            ? (() => {
+                const avail = Math.max(0, (Number(partnerQuota.soMaConLai) || 0) - pendingBatchStamps);
+                const boxCls = avail > 0 ? "vt-status-box ok" : "vt-status-box warn";
+                return VeriTag.el("div", {
+                    class: boxCls,
+                    style: "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;"
+                }, [
+                    VeriTag.el("div", { class: "vt-small" }, [
+                        VeriTag.el("strong", { text: "Hạn mức mã QR khả dụng: " + avail.toLocaleString("vi-VN") + " mã" }),
+                        VeriTag.el("span", {
+                            text: " (Tổng đã mua: " + Number(partnerQuota.hanMucMaQr || 0).toLocaleString("vi-VN") +
+                                " • Đã phát hành: " + Number(partnerQuota.soMaDaDung || 0).toLocaleString("vi-VN") +
+                                (pendingBatchStamps > 0 ? (" • Chờ duyệt: " + pendingBatchStamps.toLocaleString("vi-VN")) : "") + ")"
+                        })
+                    ]),
+                    VeriTag.el("a", { href: "/mua-goi.html", class: "vt-btn vt-btn-primary vt-btn-sm", text: "+ Mua thêm mã QR" })
+                ]);
+            })()
+            : null;
+
         contentEl.appendChild(VeriTag.el("section", { class: "vt-card" }, [
             VeriTag.el("h2", { style: "margin:0 0 12px; font-size:1.05rem; color:#0f172a;", text: "Khai báo lô sản phẩm & đóng gói Thùng/Tờ" }),
+            quotaBanner,
             batchForm,
             VeriTag.el("div", { class: "vt-table-wrap vt-mt-3" }, [
                 VeriTag.el("table", { class: "vt-data-table" }, [
@@ -754,11 +801,18 @@
         const data = (res.ok && res.data) ? res.data : { items: [], tongDoanhThu: 0, soDaThanhToan: 0, soChoThanhToan: 0 };
         const items = Array.isArray(data.items) ? data.items : [];
 
-        contentEl.appendChild(VeriTag.el("div", { class: "vt-kpi-grid" }, [
+        const kpiItems = [
             kpiCard("Hóa đơn đã xuất", data.soDaThanhToan || 0),
             kpiCard("Đơn chờ thanh toán", data.soChoThanhToan || 0),
             kpiCard("Tổng đã thanh toán", VeriTag.formatMoney(data.tongDoanhThu || 0))
-        ]));
+        ];
+        if (data.hanMuc) {
+            kpiItems.push(kpiCard(
+                "Hạn mức mã QR còn lại",
+                Number(data.hanMuc.soMaConLai || 0).toLocaleString("vi-VN") + " / " + Number(data.hanMuc.hanMucMaQr || 0).toLocaleString("vi-VN")
+            ));
+        }
+        contentEl.appendChild(VeriTag.el("div", { class: "vt-kpi-grid" }, kpiItems));
 
         const tbody = VeriTag.el("tbody");
         if (items.length === 0) {
@@ -787,7 +841,10 @@
                                 body: {}
                             });
                             if (r.ok) {
-                                VeriTag.toast("Đã xuất hóa đơn GTGT cho " + inv.maHoaDon, "success");
+                                const qMsg = (r.data && r.data.hanMuc)
+                                    ? (" • Hạn mức mới: còn " + Number(r.data.hanMuc.soMaConLai).toLocaleString("vi-VN") + " mã QR")
+                                    : "";
+                                VeriTag.toast("Đã xuất hóa đơn GTGT cho " + inv.maHoaDon + qMsg, "success");
                                 renderInvoices();
                             }
                         }

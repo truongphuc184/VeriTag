@@ -64,6 +64,9 @@ public class VeriTagDbContext : DbContext
             e.Property(x => x.MaSoThue).HasColumnName("ma_so_thue").HasMaxLength(30).IsRequired();
             e.Property(x => x.GoiDichVu).HasColumnName("goi_dich_vu").HasMaxLength(30).IsRequired();
             e.Property(x => x.SoLuongMaDuKien).HasColumnName("so_luong_ma_du_kien");
+            e.Property(x => x.HanMucMaQr).HasColumnName("han_muc_ma_qr");
+            e.Property(x => x.SoMaDaDung).HasColumnName("so_ma_da_dung");
+            e.Ignore(x => x.SoMaConLai);
             e.Property(x => x.DaDuyet).HasColumnName("da_duyet");
             e.Property(x => x.ChoPhepBanChinhHang).HasColumnName("cho_phep_ban_chinh_hang");
             e.Property(x => x.TinhThanh).HasColumnName("tinh_thanh").HasMaxLength(100).IsRequired();

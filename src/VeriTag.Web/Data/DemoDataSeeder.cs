@@ -65,6 +65,7 @@ public sealed class DemoDataSeeder
         if (alreadySeeded)
         {
             await EnsureSampleInvoicesAsync(cancellationToken);
+            await EnsurePartnerQuotasAsync(cancellationToken);
             _logger.LogInformation("DemoDataSeeder: bộ dữ liệu chuẩn 100 tem (SL2610-01..MQ2611-02) đã tồn tại, bỏ qua chèn trùng.");
             await WriteDemoGuideFromDbAsync(cancellationToken);
             return;
@@ -116,6 +117,8 @@ public sealed class DemoDataSeeder
             LoaiDoiTac = "DOANH_NGHIEP_SX",
             MaSoThue = "5300112233",
             GoiDichVu = "GROWTH_QR",
+            HanMucMaQr = 300_000,
+            SoMaDaDung = 50,
             DaDuyet = true,
             ChoPhepBanChinhHang = false,
             TinhThanh = "Hà Nội",
@@ -133,6 +136,8 @@ public sealed class DemoDataSeeder
             LoaiDoiTac = "DOANH_NGHIEP_SX",
             MaSoThue = "0106778899",
             GoiDichVu = "DISTRIBUTION_QR",
+            HanMucMaQr = 1_000_000,
+            SoMaDaDung = 50,
             DaDuyet = true,
             ChoPhepBanChinhHang = false,
             TinhThanh = "Hà Nội",
@@ -928,6 +933,7 @@ public sealed class DemoDataSeeder
 
         await _db.SaveChangesAsync(cancellationToken);
         await EnsureSampleInvoicesAsync(cancellationToken);
+        await EnsurePartnerQuotasAsync(cancellationToken);
         _logger.LogInformation("DemoDataSeeder: đã khởi tạo thành công bộ CSDL chuẩn 100 tem (4 sản phẩm, 4 lô, 20 tem câu chuyện).");
 
         await WriteDemoGuideFromDbAsync(cancellationToken);
@@ -1017,6 +1023,49 @@ public sealed class DemoDataSeeder
         if (list.Count > 0)
         {
             _db.HoaDonDichVus.AddRange(list);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private async Task EnsurePartnerQuotasAsync(CancellationToken cancellationToken)
+    {
+        var partners = await _db.DoiTacs
+            .Where(d => d.HanMucMaQr == 0 && d.SoMaDaDung == 0)
+            .ToListAsync(cancellationToken);
+
+        if (partners.Count == 0)
+        {
+            return;
+        }
+
+        var paidByPartner = await _db.HoaDonDichVus
+            .AsNoTracking()
+            .Where(h => h.DoiTacId != null && h.TrangThaiThanhToan == "DA_THANH_TOAN")
+            .GroupBy(h => h.DoiTacId!.Value)
+            .Select(g => new { DoiTacId = g.Key, TotalPurchased = g.Sum(x => x.SoLuongMa) })
+            .ToDictionaryAsync(x => x.DoiTacId, x => x.TotalPurchased, cancellationToken);
+
+        var issuedByPartner = await _db.TemXacThucs
+            .AsNoTracking()
+            .GroupBy(t => t.LoSanPham.DoanhNghiepId)
+            .Select(g => new { DoiTacId = g.Key, TotalIssued = g.Count() })
+            .ToDictionaryAsync(x => x.DoiTacId, x => x.TotalIssued, cancellationToken);
+
+        var changed = false;
+        foreach (var partner in partners)
+        {
+            var purchased = paidByPartner.GetValueOrDefault(partner.Id, 0);
+            var issued = issuedByPartner.GetValueOrDefault(partner.Id, 0);
+            if (purchased > 0 || issued > 0)
+            {
+                partner.HanMucMaQr = Math.Max(purchased, issued);
+                partner.SoMaDaDung = issued;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
             await _db.SaveChangesAsync(cancellationToken);
         }
     }
